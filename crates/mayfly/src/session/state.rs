@@ -200,7 +200,8 @@ impl MachineFacts {
         self.memory_used_mib = health
             .memory_total
             .checked_sub(health.memory_available)
-            .map(|bytes| bytes / (1024 * 1024));
+            .map(|bytes| bytes / (1024 * 1024))
+            .filter(|used| *used <= u64::from(self.memory_mib));
         if health.ready && !self.ready {
             self.ready_after_ms.get_or_insert(uptime_ms);
         }
@@ -292,6 +293,13 @@ mod tests {
         };
         facts.update(health, 900);
         facts.update(health, 1900);
+        assert_eq!(facts.memory_used_mib, None);
+        let more_than_it_has = Health {
+            memory_total: u64::MAX,
+            memory_available: 0,
+            ..health
+        };
+        facts.update(more_than_it_has, 2900);
         assert_eq!(facts.memory_used_mib, None);
         assert_eq!(facts.ready_after_ms, Some(900));
     }

@@ -26,7 +26,7 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 | 7 | Pass | Pass | Not run | Not run |
 | 8 | Pass | Pass on Ubuntu | Not run | Pass in CI |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md), [Phase 6](evidence/phase-6.md), [Phase 7](evidence/phase-7.md), [Phase 8](evidence/phase-8.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md), [Phase 6](evidence/phase-6.md), [Phase 7](evidence/phase-7.md), [Phase 8](evidence/phase-8.md), [Phase 10](evidence/phase-10.md).
 
 ## Running them
 
@@ -40,8 +40,8 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals, 50 cycles, and a desktop that floods the channel or speaks for the gateway | About 110 s |
 | `scripts/console_test.py` | The dashboard in real terminals: compares every value with `mayfly status --json`, uses the keys, closes the window, and times the first screen. Needs `tmux` | 35 to 65 s |
 | `scripts/install_test.py <arch> <images>` | 8: the public install command at a real terminal, a second run, a session, an update and the removal. First it offers the installer a changed manifest, one signed by another key, and a program with one changed bit, and at the end an older signed release. Runs on all three systems | About 35 s |
-| `scripts/public_test.py <version>` | 8, with a published release: the public command on a clean CI machine, a session, an update check through the Tor network and the removal. Started by the workflow **Public install** | Not run yet, because there is no release |
-| `scripts/verify_release.sh <version>` | Downloads every file of a release and checks its hash, signature and attestation | Not run yet, because there is no release |
+| `scripts/public_test.py <version>` | 8, with a published release: the public command on a clean CI machine, a session, an update check through the Tor network and the removal. Started by the workflow **Public install** | Passed with 0.1.0. [Evidence](evidence/phase-10.md) |
+| `scripts/verify_release.sh <version>` | Downloads every file of a release and checks its hash, signature and attestation | Passed with 0.1.0. [Evidence](evidence/phase-10.md) |
 | `scripts/program_test.py <arch> <home>` | Every command of the real program, also on Windows, and that no port is open on this computer | About 115 s |
 | `scripts/formula_test.sh <program>` | Installs, tests and removes the Homebrew formula. It runs only on a CI machine, because it changes Homebrew | About 60 s in CI |
 | `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s, and longer when the Tor network is slow |

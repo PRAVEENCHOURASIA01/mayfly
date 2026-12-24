@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 10: the first release, 0.1.0. The owner's signing key exists, and the release waits for the owner's approval.
+All phases are done. Version 0.1.0 is published.
 
 ## Gates
 
@@ -16,8 +16,9 @@ Phase 10: the first release, 0.1.0. The owner's signing key exists, and the rele
 | 5 | Every state shown is real, works at 80x24, `--no-anim` works | Passed on 2026-12-24 on macOS arm64. [Evidence](docs/evidence/phase-5.md) |
 | 6 | Test 8 passes where hardware is available, the rest is labelled experimental | Passed on 2026-12-25 on macOS arm64, and in CI on Linux x86_64 with KVM and Windows x86_64 with WHPX. Every platform stays experimental. [Evidence](docs/evidence/phase-6.md) |
 | 7 | Performance targets measured and published | Passed on 2026-12-25 on macOS arm64. [Evidence](docs/evidence/phase-7.md), [results](docs/PERFORMANCE.md) |
-| 8 | Site live, install commands work, no third-party requests | Site live since 2026-12-25 with no third-party requests. [Evidence](docs/evidence/phase-8.md). The install commands need a release, so this gate closes with phase 10 |
+| 8 | Site live, install commands work, no third-party requests | Passed on 2026-12-25. [Evidence](docs/evidence/phase-8.md). The install commands work since 0.1.0 |
 | 9 | No open high or critical finding, published as a self-review | Passed on 2026-12-25: 9 findings, 2 medium and 7 low, all fixed. [Self-review](docs/SELF-REVIEW.md) |
+| 10 | Clean-machine install from the public command, all release files verify | Passed on 2026-12-25 on Linux x86_64, Windows x86_64 and macOS arm64. No session ran on the clean Mac, because it has no hardware virtualization. [Evidence](docs/evidence/phase-10.md) |
 
 ## Where full machine tests can run
 
@@ -31,13 +32,11 @@ Phase 10: the first release, 0.1.0. The owner's signing key exists, and the rele
 ## Not done
 
 - WebTunnel and conjure bridges are configured but not tested. obfs4, Snowflake and meek have been.
-- `mayfly update` has been tested against a local server and through the Tor network, but not against a published release, because none exists.
+- `mayfly update` finds the published release through the Tor network. Updating from one published release to the next has only been tested with a local server, because there is only one release.
+- `brew install` from the public tap has not been run.
 - Stopping a session before sleep is tested in parts, not by putting a computer to sleep.
 - No session has run on Linux arm64, or on a Linux or Windows computer with a real screen.
-- The release workflow has never run to its end, because it needs the owner's approval.
 
 ## Next step
 
-1. The owner approves the run of the workflow **Release** for 0.1.0.
-2. Merge the branch `formula/v0.1.0`, verify every published file, and install from the public command on clean machines.
-3. Write the final report.
+Keep the release current: the workflow **Daily** prepares security updates, and the owner approves them, as [RELEASING.md](docs/RELEASING.md) describes.

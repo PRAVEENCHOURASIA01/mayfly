@@ -22,4 +22,4 @@ One person maintains Mayfly, so there is no guaranteed response time.
 
 ## Supported versions
 
-Only the newest release receives fixes. There is no release yet.
+Only the newest release receives fixes. `mayfly update --check` says whether yours is the newest.

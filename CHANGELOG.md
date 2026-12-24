@@ -1,8 +1,8 @@
 # Changelog
 
-## Not released yet
+## 0.1.0
 
-There is no release. The first one will be 0.1.0. This is what the code can do today:
+The first release:
 
 - Sessions of two virtual machines, on macOS, Linux and Windows. All platforms are experimental.
 - A desktop with the official Tor Browser, whose only network card ends at the gateway.

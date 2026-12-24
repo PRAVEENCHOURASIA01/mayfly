@@ -2,7 +2,7 @@
 
 A disposable private desktop that you start from a terminal. `mayfly up` opens a throwaway Linux desktop whose only path to the internet is the Tor™ network. Closing it discards the session.
 
-> **Status: in development. There is no release to install yet.** Do not rely on this code for your safety. [PROGRESS.md](PROGRESS.md) lists what is built and what has been tested.
+> **Status: experimental on every platform.** Do not rely on Mayfly alone for your safety. [PROGRESS.md](PROGRESS.md) lists what is built and what has been tested.
 
 Not independently audited. Website: <https://praveenchourasia01.github.io/mayfly/>
 
@@ -27,6 +27,32 @@ Each session runs two virtual machines on your computer.
 
 The desktop has no other network card, so a program that ignores proxy settings has nowhere to send its traffic. [The architecture document](docs/ARCHITECTURE.md) explains each part.
 
+## Install
+
+macOS and Linux:
+
+```bash
+curl -fsSL https://praveenchourasia01.github.io/mayfly/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://praveenchourasia01.github.io/mayfly/install.ps1 | iex
+```
+
+Homebrew:
+
+```bash
+brew tap praveenchourasia01/mayfly https://github.com/PRAVEENCHOURASIA01/mayfly
+```
+
+```bash
+brew install praveenchourasia01/mayfly/mayfly
+```
+
+Then `mayfly doctor` checks your computer, and `mayfly up` starts a session. The installer checks the signature of the release before it uses anything from it. [The website](https://praveenchourasia01.github.io/mayfly/install/) shows how to read the script first and how to check a release by hand.
+
 ## Platforms
 
 | Host | Status |
@@ -48,7 +74,7 @@ cd mayfly
 cargo run --release -- doctor
 ```
 
-There are no published images yet, so `mayfly up` cannot start a session from a normal build. [TESTING.md](docs/TESTING.md) explains how to build and test everything.
+Such a build accepts the images of a release. `cargo run --release -- update --direct` downloads them, without the Tor network the first time, so your network can see that. [TESTING.md](docs/TESTING.md) explains how to build and test everything yourself.
 
 ## Commands
 

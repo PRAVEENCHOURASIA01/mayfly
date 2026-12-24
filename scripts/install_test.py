@@ -236,7 +236,8 @@ def removal(person, path_before):
         time.sleep(0.2)
     check("uninstall removes every file", code == 0 and not files(), " ".join(files()) or last(text))
     if WINDOWS:
-        check("the PATH is as it was before", user_path() == path_before)
+        path_after = user_path()
+        check("the PATH is as it was before", path_after == path_before, "" if path_after == path_before else f"{path_before!r} became {path_after!r}")
 
 
 def main():

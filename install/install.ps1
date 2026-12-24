@@ -198,7 +198,8 @@ param(
         }
         Write-Host "PATH: this adds $Folder to your own PATH, so that you can type mayfly."
         if (Confirm-Step 'Do that now?') {
-            $Settings.SetValue('Path', ("$($Current.TrimEnd(';'));$Folder").TrimStart(';'), 'ExpandString')
+            $New = if (-not $Current) { $Folder } elseif ($Current.EndsWith(';')) { "$Current$Folder;" } else { "$Current;$Folder" }
+            $Settings.SetValue('Path', $New, 'ExpandString')
             [Environment]::SetEnvironmentVariable('MAYFLY_PROGRAM', $null, 'User')
             $env:Path = "$env:Path;$Folder"
         }

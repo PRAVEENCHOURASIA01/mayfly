@@ -12,7 +12,7 @@ if (Get-ChildItem -LiteralPath $Folder -Force) {
 Remove-Item -LiteralPath $Folder
 $Settings = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
 $Old = [string]$Settings.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-$New = ($Old -split ';' | Where-Object { $_ -and $_ -ne $Folder }) -join ';'
+$New = @($Old -split ';' | Where-Object { $_ -ne $Folder }) -join ';'
 if ($New -ne $Old) {
     $Settings.SetValue('Path', $New, 'ExpandString')
     [Environment]::SetEnvironmentVariable('MAYFLY_PROGRAM', $null, 'User')

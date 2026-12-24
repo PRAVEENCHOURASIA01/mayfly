@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    shell: bash
+
 env:
   CARGO_TERM_COLOR: always
   MAYFLY_TOOLCHAIN: 1.100.1
@@ -60,9 +64,6 @@ jobs:
             target: aarch64-unknown-linux-musl
           - runner: windows-2025
             target: x86_64-pc-windows-msvc
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

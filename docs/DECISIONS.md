@@ -45,3 +45,19 @@ The gateway uses Debian's cloud kernel, which has no USB, sound or graphics driv
 ## 11. Give every isolation probe a control
 
 A probe that is itself broken reports "closed" and looks like success. The isolation test therefore runs each kind of probe against something that must answer, and fails if a control fails. This caught a wrong IPv6 setup in the first version of the test.
+
+## 12. Every CI step runs in `bash` with `pipefail`
+
+GitHub's default shell ignores a failure on the left side of a pipe. The first KVM isolation run had one failed control, and the job still went green because its output was piped to `tee`. Every workflow now sets `shell: bash`, which turns `pipefail` on.
+
+## 13. Report a probe as not run when the host cannot perform it
+
+GitHub's runners block ping. The desktop's ping probe proves nothing there, so the harness first checks whether the host itself can ping, and otherwise prints `NOT RUN`.
+
+## 14. Use the Tor Project's own build of the Tor software
+
+The gateway uses the signed Tor Expert Bundle instead of Debian's `tor` package. On 2026-12-24 the bundle held 0.4.9.18 and Debian 13 held 0.4.9.15. The bundle also carries the maintained bridge transports and the official built-in bridge list, so one signature covers all of it.
+
+## 15. Build arm64 images locally in a Debian machine
+
+`scripts/builder.sh` runs a Debian 13 machine under QEMU on the development Mac, for quick image changes. CI builds remain the only source of released images.

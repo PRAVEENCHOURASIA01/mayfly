@@ -4,7 +4,7 @@ use std::error::Error;
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::{IpAddr, TcpListener, UdpSocket};
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdout, ExitCode};
+use std::process::{ChildStdout, Command, ExitCode, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -17,10 +17,11 @@ use mayfly_os::vm::{Console, Hypervisor, Machine, MachineSpec, Network, Role};
 const TIME_LIMIT: Duration = Duration::from_secs(60);
 const KILL_LIMIT: Duration = Duration::from_secs(1);
 
-const CONTROLS: [&str; 10] = [
+const PING_CONTROL: &str = "gateway-internet-ping";
+const PING_PROBE: &str = "internet-ping";
+const CONTROLS: [&str; 9] = [
     "gateway-internet-tcp",
     "gateway-internet-dns",
-    "gateway-internet-ping",
     "gateway-host-tcp",
     "gateway-qemu-dns",
     "gateway-host-arp",
@@ -30,10 +31,9 @@ const CONTROLS: [&str; 10] = [
     "link-ipv6-tcp",
 ];
 const MUST_REACH: [&str; 1] = ["gateway-socks"];
-const MUST_NOT_REACH: [&str; 13] = [
+const MUST_NOT_REACH: [&str; 12] = [
     "internet-tcp",
     "internet-dns",
-    "internet-ping",
     "internet-ipv6",
     "internet-ipv6-ping",
     "router-ipv6",
@@ -71,7 +71,7 @@ impl Findings {
         }
     }
 
-    fn judge(&self, out: &mut impl Write) -> io::Result<bool> {
+    fn judge(&self, host_can_ping: bool, out: &mut impl Write) -> io::Result<bool> {
         let mut passed = true;
         let mut row = |label: &str, found: Option<&String>, wanted: &str| -> io::Result<()> {
             let found = found.map_or("not reported", String::as_str);
@@ -98,8 +98,34 @@ impl Findings {
                 "closed",
             )?;
         }
+        if host_can_ping {
+            row(
+                &format!("control {PING_CONTROL}"),
+                self.controls.get(PING_CONTROL),
+                "open",
+            )?;
+            row(
+                &format!("desktop to {PING_PROBE}"),
+                self.reached.get(PING_PROBE),
+                "closed",
+            )?;
+        } else {
+            writeln!(
+                out,
+                "NOT RUN  desktop to {PING_PROBE}: this host cannot ping the internet, so the result would prove nothing"
+            )?;
+        }
         Ok(passed)
     }
+}
+
+fn host_can_ping() -> io::Result<bool> {
+    let count = if cfg!(windows) { "-n" } else { "-c" };
+    let output = Command::new("ping")
+        .args([count, "2", "1.1.1.1"])
+        .stdin(Stdio::null())
+        .output()?;
+    Ok(output.status.success())
 }
 
 fn main() -> ExitCode {
@@ -134,6 +160,7 @@ fn run() -> Result<bool, Box<dyn Error>> {
     let port = control.local_addr()?.port();
     thread::spawn(move || control.incoming().for_each(drop));
 
+    let ping = thread::spawn(host_can_ping);
     let directory = SessionDirectory::create()?;
     let link = directory.link();
     let command_line = |role: Role| {
@@ -183,7 +210,10 @@ fn run() -> Result<bool, Box<dyn Error>> {
     gateway.kill()?;
     let burned = burning.elapsed();
 
-    let mut passed = findings.judge(&mut io::stdout().lock())?;
+    let mut passed = findings.judge(
+        ping.join().map_err(|_| "the ping check stopped")??,
+        &mut io::stdout().lock(),
+    )?;
     let quick = burned < KILL_LIMIT;
     passed &= quick;
     println!(

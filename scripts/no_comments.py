@@ -14,7 +14,7 @@ RUST_LITERAL = re.compile(
 SCRIPT_LITERAL = re.compile(
     r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|url\([^)]*\)|https?://''', re.S
 )
-HASH_COMMENT = re.compile(r"^\s*#(?!!|requires\b|Requires\b)")
+HASH_COMMENT = re.compile(r"^\s*#(?!!|requires\b|Requires\b|cloud-config$)")
 SLASH_COMMENT = re.compile(r"//|/\*")
 
 

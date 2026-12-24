@@ -1,0 +1,88 @@
+---
+import publicKey from "../../../keys/release.pub?raw";
+import release from "../data/release.json";
+import Page from "../layouts/Page.astro";
+import { REPOSITORY, SITE, local } from "../links";
+
+const version: string | null = release.version;
+const key = publicKey.trim().split(/\s+/).slice(0, 2).join(" ");
+if (version && !key) {
+  throw new Error("a release needs a public key in keys/release.pub");
+}
+const download = `${REPOSITORY}/releases/latest/download`;
+const byHand = `curl -fLO ${download}/arm64-manifest.json
+curl -fLO ${download}/arm64-manifest.json.sig
+printf 'mayfly-release ${key}\\n' > signers
+ssh-keygen -Y verify -f signers -I mayfly-release -n mayfly-release \\
+  -s arm64-manifest.json.sig < arm64-manifest.json`;
+---
+
+<Page title="Install and verify | Mayfly" description="Install Mayfly on macOS, Linux or Windows, check its signature by hand, or build it from source." path="install/">
+  <div class="width page">
+    <h1>{version ? "Install and verify" : "Build from source"}</h1>
+    {
+      version ? (
+        <div class="document">
+          <p>Version {version}. Every platform is experimental, and nothing here is independently audited.</p>
+          <h2>macOS and Linux</h2>
+          <pre tabindex="0"><code>curl -fsSL {SITE}/install.sh | sh</code></pre>
+          <h2>Windows</h2>
+          <p>In PowerShell:</p>
+          <pre tabindex="0"><code>irm {SITE}/install.ps1 | iex</code></pre>
+          <h2>Homebrew</h2>
+          <pre tabindex="0"><code>brew install praveenchourasia01/tap/mayfly</code></pre>
+        </div>
+      ) : (
+        <div class="notice">
+          <p><strong>There is no release yet.</strong> The first one will add an install command for macOS, Linux and Windows to this page, and the steps to check it by hand.</p>
+        </div>
+      )
+    }
+    <div class="document">
+      {
+        version && (
+          <>
+            <h2>Read it before you run it</h2>
+            <p>A script from the internet deserves a look first. Download it, read it, and let it explain itself without changing anything:</p>
+            <pre tabindex="0"><code>{`curl -fsSLO ${SITE}/install.sh\nless install.sh\nsh install.sh --dry-run`}</code></pre>
+            <h2>Check a release by hand</h2>
+            <p>Each release has a manifest with the SHA-256 hash of the program and of every image, signed with this Ed25519 key:</p>
+            <pre tabindex="0"><code>{key}</code></pre>
+            <p>This checks the signature with the <code>ssh-keygen</code> that your system has already. Use <code>x86-64</code> in place of <code>arm64</code> on an Intel or AMD computer.</p>
+            <pre tabindex="0"><code>{byHand}</code></pre>
+            <p>Then compare the hash of the file you downloaded with the one in the manifest. The key is also in <a href={`${REPOSITORY}/blob/main/keys/release.pub`}>the repository</a>. Both places belong to the same project, so this protects against a changed download, not against the project itself.</p>
+          </>
+        )
+      }
+      <h2>What the installer does</h2>
+      <ol>
+        <li>It finds out which system and processor you have, and stops if Mayfly has no build for them.</li>
+        <li>It downloads the manifest, and checks its signature before it uses anything in it.</li>
+        <li>It installs QEMU with your package manager if QEMU is missing. It shows each command that needs an administrator, and asks first.</li>
+        <li>It downloads the program and checks its hash before it runs it.</li>
+        <li>It asks before it downloads the system images, about 800 MB. This first download does not use the Tor network, so your network can see it.</li>
+      </ol>
+      <p>Running it twice is safe. <code>--dry-run</code> shows every step and changes nothing. <code>mayfly uninstall</code> removes everything again, except QEMU.</p>
+      <h2>Hardware virtualization</h2>
+      <p>Mayfly refuses to start a session without it, because software emulation is slow and not a security boundary.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Hardware virtualization by system">
+        <table>
+          <thead><tr><th scope="col">System</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>macOS</td><td>Nothing. Homebrew's QEMU is allowed to use the Hypervisor framework</td></tr>
+            <tr><td>Linux</td><td>Turn on Intel VT-x or AMD-V in the firmware settings if <code>/dev/kvm</code> is missing. Your user must be allowed to use it. The installer offers to do that</td></tr>
+            <tr><td>Windows</td><td>Turn on Windows Hypervisor Platform. The installer offers to do that, and Windows then needs a restart</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>mayfly doctor</code> checks all of this and says what is missing.</p>
+      <h2>Build it yourself</h2>
+      <p>You need Rust 1.95 or newer and QEMU 8.0 or newer.</p>
+      <pre tabindex="0"><code>{`git clone ${REPOSITORY}\ncd mayfly\ncargo run --release -- doctor`}</code></pre>
+      <p>
+        {version ? "The program accepts the images of a release. " : "There are no published images yet, so this build can check your computer but cannot start a session. "}
+        <a href={local("docs/testing/")}>The testing document</a> explains how to build the images.
+      </p>
+    </div>
+  </div>
+</Page>

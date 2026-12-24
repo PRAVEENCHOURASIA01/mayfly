@@ -1,0 +1,11 @@
+---
+import Page from "../layouts/Page.astro";
+import { local } from "../links";
+---
+
+<Page title="Page not found | Mayfly" description="This page does not exist." path={null}>
+  <div class="width page prose">
+    <h1>Nothing here</h1>
+    <p>This page does not exist, or it had its evening already. <a href={local("")}>Go to the first page</a>.</p>
+  </div>
+</Page>

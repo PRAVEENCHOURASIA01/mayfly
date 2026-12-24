@@ -1,0 +1,65 @@
+---
+import "../styles/site.css";
+import { PAGES, REPOSITORY, local } from "../links";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string | null;
+}
+
+const { title, description, path } = Astro.props;
+const policy = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "font-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join("; ");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={policy} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#14101c" />
+    {path === null ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(local(path), Astro.site)} />}
+    <link rel="icon" type="image/png" href={local("icon.png")} />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to the content</a>
+    <header class="masthead">
+      <nav class="width" aria-label="Main">
+        <a class="name" href={local("")} aria-current={path === "" ? "page" : undefined}>mayfly</a>
+        <ul>
+          {
+            PAGES.slice(1).map((page) => (
+              <li>
+                <a href={local(page.path)} aria-current={path?.startsWith(page.path) ? "page" : undefined}>
+                  {page.label}
+                </a>
+              </li>
+            ))
+          }
+          <li><a href={REPOSITORY}>Source</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="content">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="width">
+        <p><strong>Not independently audited.</strong> Mayfly is free software under the GPL, version 3 or later. This site sets no cookies, runs no analytics and loads nothing from other sites. GitHub hosts it, and can log visits.</p>
+        <p>Tor is a trademark of The Tor Project; all rights reserved. The official site is <a href="https://www.torproject.org">torproject.org</a>. This product is not endorsed or sponsored by, or affiliated with, the Tor Project.</p>
+      </div>
+    </footer>
+  </body>
+</html>

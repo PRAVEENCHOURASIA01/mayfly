@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { onThisSite, withoutTitle } from "../guides";
+
+interface Props {
+  entry: CollectionEntry<"guides"> | CollectionEntry<"root">;
+}
+
+const html = Astro.props.entry.rendered?.html;
+if (!html) {
+  throw new Error(`${Astro.props.entry.id} has no content`);
+}
+---
+
+<div class="document" set:html={onThisSite(withoutTitle(html))} />

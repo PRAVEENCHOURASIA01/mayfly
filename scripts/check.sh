@@ -50,6 +50,17 @@ build_time_only() {
     fi
 }
 
+site() {
+    npm --prefix site audit --audit-level=low &&
+        npm --prefix site run build &&
+        node site/tools/check.mjs
+}
+
+if [ -d site/node_modules ]; then
+    start site site
+else
+    echo "SKIP  site (run: npm --prefix site ci --ignore-scripts)"
+fi
 start format cargo fmt --all --check
 start format-fuzz cargo fmt --manifest-path fuzz/Cargo.toml --check
 start advisories-fuzz cargo audit --deny warnings --file fuzz/Cargo.lock

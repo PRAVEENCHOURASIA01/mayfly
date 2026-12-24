@@ -1,0 +1,24 @@
+---
+import { getEntry } from "astro:content";
+import Document from "../components/Document.astro";
+import Page from "../layouts/Page.astro";
+
+const [limits, threats] = await Promise.all([getEntry("guides", "limitations"), getEntry("guides", "threat-model")]);
+if (!limits || !threats) {
+  throw new Error("docs/LIMITATIONS.md or docs/THREAT-MODEL.md is missing");
+}
+---
+
+<Page title="Limits and threat model | Mayfly" description="What Mayfly does not protect against, what it does, and why no check can prove it." path="limits/">
+  <div class="width page">
+    <h1>What it cannot do</h1>
+    <div class="prose">
+      <p>Mayfly makes some kinds of tracking harder. It does not make anyone untraceable, and it cannot protect you on a computer that somebody else controls. If your safety depends on your privacy, use <a href="https://tails.net">Tails</a> from a USB drive on hardware you trust.</p>
+      <p><strong>Not independently audited.</strong> The project tests and reviews itself. That finds mistakes. It is not an audit.</p>
+      <p><a href="#threats">Skip to the threat model</a></p>
+    </div>
+    <Document entry={limits} />
+    <h2 id="threats" class="document">Threat model</h2>
+    <Document entry={threats} />
+  </div>
+</Page>

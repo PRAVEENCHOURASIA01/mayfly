@@ -229,3 +229,17 @@ A running program cannot delete itself on Windows. `mayfly uninstall` starts a h
 ## 46. The dashboard test records the exit code itself
 
 tmux 3.4, which Ubuntu 24.04 ships, sometimes never collects a finished program, so its exit status stays empty. On the CI machine `mayfly` had ended with code 0 after about 40 ms while tmux still showed nothing. The shell that starts `mayfly` in the test now writes the code to a file.
+
+## 47. The site's policy stays strict, and one Lighthouse audit fails because of it
+
+The site's Content Security Policy forbids pages from making any request of their own. Lighthouse fetches `robots.txt` from inside the page, so the policy stops that too, and the SEO score shows 92 in place of 100. `connect-src 'self'` would give the points back and would allow scripts to make requests that no page needs.
+
+The policy stays as it is. `site/tools/lighthouse.py` prints the real scores, and accepts a low SEO score only when this one audit is the only fault and Lighthouse itself names the policy as the reason.
+
+## 48. The simulated terminal has its own small font
+
+The dashboard uses box, block and Braille characters. B612 Mono has none of them, and other fonts draw them in other widths, which breaks the frame. `site/tools/cells.py` draws the 271 characters at the width of B612 Mono. The file is 4.5 KB. Without web fonts, for example in Tor Browser's Safest level, the system's monospaced font draws the still picture.
+
+## 49. A stalled start is explained, not hidden
+
+The Tor software waits 5 minutes before it gives up on a relay that stops answering during the first download, and allows a shorter time only on test networks. One session in the performance measurements met this and needed 5 minutes and 17 seconds. Mayfly does not choose other relays by itself, because someone who can block connections could use that to steer the choice. After a minute without progress it says what is happening and how to get other relays.

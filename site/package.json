@@ -1,0 +1,25 @@
+{
+  "name": "mayfly-site",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "node tools/wing.mjs && ASTRO_TELEMETRY_DISABLED=1 astro check && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "audit": "npm audit --audit-level=low"
+  },
+  "dependencies": {
+    "@fontsource/b612": "5.3.1",
+    "@fontsource/b612-mono": "5.3.1",
+    "astro": "7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "sharp": "0.35.6",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "css-select": "7.0.0",
+    "domutils": "4.1.2"
+  }
+}

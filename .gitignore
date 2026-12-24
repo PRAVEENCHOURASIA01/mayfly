@@ -16,3 +16,5 @@
 .DS_Store
 /images/*/mkosi.tools*
 __pycache__/
+/site/src/assets/wing.png
+/site/public/icon.png

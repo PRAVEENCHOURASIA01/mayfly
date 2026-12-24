@@ -1,0 +1,33 @@
+<figure>
+  <div class="machines">
+    <div class="place">
+      <h3>the internet</h3>
+      <p class="muted">Sees a Tor exit relay, not you.</p>
+    </div>
+    <div class="cable"><span>Tor circuit</span><i></i><i></i></div>
+    <div class="machine gateway">
+      <h3>gateway</h3>
+      <ul>
+        <li>Runs the Tor software and a firewall</li>
+        <li>Two network cards</li>
+        <li class="open">Accepts four SOCKS ports</li>
+        <li class="shut">Forwards nothing. No DNS, no IPv6</li>
+      </ul>
+    </div>
+    <div class="cable"><span>private link</span><i></i><i></i></div>
+    <div class="machine">
+      <h3>desktop</h3>
+      <ul>
+        <li>Runs Tor Browser and your programs</li>
+        <li>One network card, on the private link only</li>
+        <li class="open">Uses the SOCKS ports</li>
+        <li class="shut">Everything else has no way out</li>
+      </ul>
+    </div>
+    <div class="host">
+      <h3>your computer</h3>
+      <p class="muted">Checks the signed images, starts both machines without administrator rights, and keeps their writes in memory. It can see everything they do.</p>
+    </div>
+  </div>
+  <figcaption>The desktop's only network card ends at the gateway. A program that ignores the proxy settings gets no connection, never a direct one.</figcaption>
+</figure>

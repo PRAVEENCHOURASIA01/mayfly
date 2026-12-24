@@ -42,7 +42,9 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | `scripts/install_test.py <arch> <images>` | 8: the public install command at a real terminal, a second run, a session, an update and the removal. First it offers the installer a changed manifest, one signed by another key, and a program with one changed bit. Runs on all three systems | About 35 s |
 | `scripts/program_test.py <arch> <home>` | Every command of the real program, also on Windows, and that no port is open on this computer | About 115 s |
 | `scripts/formula_test.sh <program>` | Installs, tests and removes the Homebrew formula. It runs only on a CI machine, because it changes Homebrew | About 60 s in CI |
-| `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s |
+| `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s, and longer when the Tor network is slow |
+| `site/tools/check.mjs` | Reads every built page of the website: links, policy, requests to other sites, inline code, the required notices, and claims that go too far | Under 1 s |
+| `site/tools/lighthouse.py [address]` | Lighthouse on four pages, 95 or more in every category | About 25 s |
 | `scripts/update_test.sh` | 8, the update part: damaged, longer, missing, changed and older releases from a local server | About 25 s |
 | `vmtests courier` | Downloads files through a gateway without a desktop and compares them with direct downloads | About 65 s |
 | `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |

@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import Document from "../../components/Document.astro";
+import { GUIDES } from "../../guides";
+import Page from "../../layouts/Page.astro";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("guides");
+  return entries.map((entry) => {
+    const guide = GUIDES[entry.id];
+    if (!guide) {
+      throw new Error(`src/guides.ts has no entry for docs/${entry.id}`);
+    }
+    return { params: { guide: entry.id }, props: { entry, guide } };
+  });
+}
+
+const { entry, guide } = Astro.props;
+---
+
+<Page title={`${guide.title} | Mayfly`} description={guide.about} path={`docs/${entry.id}/`}>
+  <div class="width page">
+    <h1>{guide.title}</h1>
+    <Document entry={entry} />
+  </div>
+</Page>

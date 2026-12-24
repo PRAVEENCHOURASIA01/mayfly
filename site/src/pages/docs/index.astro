@@ -1,0 +1,51 @@
+---
+import { GUIDES } from "../../guides";
+import Page from "../../layouts/Page.astro";
+import { REPOSITORY, local } from "../../links";
+
+const COMMANDS = [
+  ["mayfly up", "Starts a session and shows its dashboard"],
+  ["mayfly up --lite", "The same with a 2 GB desktop in place of 4 GB"],
+  ["mayfly up --full-screen", "Opens the desktop in full screen"],
+  ["mayfly up --bridge obfs4", "Reaches the Tor network through a bridge"],
+  ["mayfly status", "Shows the running session"],
+  ["mayfly newid", "Rebuilds the desktop and opens new circuits"],
+  ["mayfly burn", "Kills the session at once"],
+  ["mayfly export <file>", "Copies one file out, encrypted with age"],
+  ["mayfly leaktest", "Looks for paths around the Tor network and shows the evidence"],
+  ["mayfly bridge", "Chooses how new sessions reach the Tor network"],
+  ["mayfly doctor", "Checks this computer"],
+  ["mayfly verify", "Checks the signature and hashes of the images"],
+  ["mayfly update", "Downloads the newest signed release through the Tor network, only when you ask"],
+  ["mayfly uninstall", "Removes everything Mayfly created"],
+];
+---
+
+<Page title="Docs | Mayfly" description="Mayfly's commands and the documents behind them." path="docs/">
+  <div class="width page">
+    <h1>Docs</h1>
+    <section>
+      <h2>Commands</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="Commands">
+        <table>
+          <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            {COMMANDS.map(([command, meaning]) => (<tr><td><code>{command}</code></td><td>{meaning}</td></tr>))}
+          </tbody>
+        </table>
+      </div>
+      <p class="prose">Every command explains itself with <code>--help</code> and has a manual page on macOS and Linux. The ones that report something also take <code>--json</code>.</p>
+    </section>
+    <section>
+      <h2>Documents</h2>
+      <p class="prose">These are the documents in the repository, unchanged.</p>
+      <ul class="ledger prose">
+        {Object.entries(GUIDES).map(([id, guide]) => (<li><b><a href={local(`docs/${id}/`)}>{guide.title}</a></b>{guide.about}</li>))}
+      </ul>
+    </section>
+    <section class="prose">
+      <h2>Report a problem</h2>
+      <p>Report a vulnerability privately, as <a href={`${REPOSITORY}/blob/main/SECURITY.md`}>the security policy</a> describes. Everything else belongs in <a href={`${REPOSITORY}/issues`}>the issues</a>.</p>
+    </section>
+  </div>
+</Page>

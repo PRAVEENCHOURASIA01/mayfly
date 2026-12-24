@@ -1,0 +1,23 @@
+---
+import { EXAMPLE, screen } from "../demo/screen";
+
+const rows = screen(EXAMPLE);
+---
+
+<mayfly-terminal class="terminal">
+  <p class="terminal-label"><strong>Simulation.</strong> Nothing runs on your computer, and every value in it is made up.</p>
+  <pre data-screen tabindex="0" role="img" aria-label="A simulated Mayfly dashboard with five panels: the circuit of three relays, the checks, the throughput, the log and the keys.">{rows.map((row, index) => (<>{row.map(([text, ink]) => <span class={ink}>{text}</span>)}{index + 1 < rows.length ? "\n" : ""}</>))}</pre>
+  <div class="terminal-keys" role="group" aria-label="Commands of the simulation">
+    <button type="button" data-order="up" hidden>mayfly up</button>
+    <button type="button" data-order="newid" hidden>New identity</button>
+    <button type="button" data-order="leaktest" hidden>Leak test</button>
+    <button type="button" data-order="burn" hidden>Quit</button>
+    <button type="button" data-order="yes" hidden>Yes, burn it</button>
+    <button type="button" data-order="no" hidden>No</button>
+  </div>
+  <p class="unseen" data-spoken aria-live="polite"></p>
+</mayfly-terminal>
+
+<script>
+  import "../demo/terminal";
+</script>

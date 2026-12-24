@@ -1,0 +1,83 @@
+---
+import release from "../data/release.json";
+import Machines from "../components/Machines.astro";
+import Terminal from "../components/Terminal.astro";
+import Page from "../layouts/Page.astro";
+import { REPOSITORY, SITE, local } from "../links";
+
+const version: string | null = release.version;
+---
+
+<Page
+  title="Mayfly: a private desktop that lasts one session"
+  description="mayfly up opens a throwaway Linux desktop whose only path to the internet is the Tor network. Closing it discards the session. Not independently audited."
+  path=""
+>
+  <div class="opening">
+    <div class="wing" aria-hidden="true"></div>
+    <div class="words width">
+      <h1>A desktop that lasts one session</h1>
+      <p class="lead"><code>mayfly up</code> opens a throwaway Linux desktop whose only path to the internet is the Tor network. Close it, and the session is gone.</p>
+      {
+        version ? (
+          <pre tabindex="0"><code>curl -fsSL {SITE}/install.sh | sh</code></pre>
+        ) : (
+          <p class="notice"><strong>In development.</strong> There is no release to install yet. Do not rely on this code for your safety.</p>
+        )
+      }
+      <p class="actions">
+        <a class="button first" href={local("install/")}>{version ? "Install and verify" : "Build from source"}</a>
+        <a class="button" href={local("limits/")}>What it cannot do</a>
+      </p>
+    </div>
+  </div>
+
+  <section class="width">
+    <h2>One terminal, two machines</h2>
+    <p class="prose">The dashboard shows what a session is doing: the relays in use, the traffic, and whether the desktop is sealed. In the real program each value is measured.</p>
+    <Terminal />
+  </section>
+
+  <section class="width">
+    <h2>The desktop has one way out</h2>
+    <p class="prose">Each session runs two virtual machines on your computer. The one you work in is wired to the other, and to nothing else.</p>
+    <Machines />
+    <p><a href={local("how-it-works/")}>How each part works, and how it is tested</a></p>
+  </section>
+
+  <section class="width pair">
+    <div>
+      <h2>What it is for</h2>
+      <ul class="ledger">
+        <li><b>Research and journalism</b>Open a hostile page or an unknown document away from your own files.</li>
+        <li><b>Censored networks</b>Reach the Tor network through a bridge, with <code>--bridge</code>.</li>
+        <li><b>Shared laptops</b>The session's files, history and sign-ins are never saved.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <ul class="ledger">
+        <li><b>A cloak</b>It does not make anyone untraceable. Sites you sign in to know who you are.</li>
+        <li><b>A cure</b>Malware or monitoring on your computer sees everything in the session.</li>
+        <li><b>A replacement for Tails</b>If your safety depends on your privacy, use <a href="https://tails.net">Tails</a> from a USB drive on hardware you trust.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="width">
+    <h2>Where it stands</h2>
+    <p class="prose">Not independently audited. Every platform is experimental until the whole test suite passes on real hardware of that kind.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Platforms">
+      <table>
+        <thead><tr><th scope="col">System</th><th scope="col">Runs on</th><th scope="col">Tested with sessions</th></tr></thead>
+        <tbody>
+          <tr><td>macOS on Apple silicon</td><td>HVF</td><td>On a MacBook. Experimental</td></tr>
+          <tr><td>Linux x86_64</td><td>KVM</td><td>On CI machines only. Experimental</td></tr>
+          <tr><td>Windows x86_64</td><td>WHPX</td><td>On CI machines only. Experimental</td></tr>
+          <tr><td>Linux arm64</td><td>KVM</td><td>Builds, but no session has been run. Experimental</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><a href={local("docs/testing/")}>Read the tests</a> or <a href={REPOSITORY}>the source</a>, and judge for yourself.</p>
+  </section>
+</Page>

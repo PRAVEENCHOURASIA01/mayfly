@@ -1,0 +1,17 @@
+---
+import { getEntry } from "astro:content";
+import Document from "../components/Document.astro";
+import Page from "../layouts/Page.astro";
+
+const entry = await getEntry("root", "changelog");
+if (!entry) {
+  throw new Error("CHANGELOG.md is missing");
+}
+---
+
+<Page title="Changelog | Mayfly" description="What changed in each release of Mayfly." path="changelog/">
+  <div class="width page">
+    <h1>Changelog</h1>
+    <Document entry={entry} />
+  </div>
+</Page>

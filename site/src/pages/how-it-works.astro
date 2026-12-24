@@ -1,0 +1,31 @@
+---
+import Machines from "../components/Machines.astro";
+import Page from "../layouts/Page.astro";
+import { local } from "../links";
+---
+
+<Page title="How it works | Mayfly" description="Two virtual machines, one private link, signed images and no writes to disk: how a Mayfly session is put together." path="how-it-works/">
+  <div class="width page">
+    <h1>How it works</h1>
+    <p class="prose">A browser setting can be ignored. A missing cable cannot. Mayfly keeps your programs in a machine that has no route to the internet, and gives them one door.</p>
+    <Machines />
+    <div class="document">
+      <h2>What happens when you type <code>mayfly up</code></h2>
+      <ol>
+        <li>It checks the signature of the image manifest, then the hash of every image. It refuses anything changed, and anything older than what you ran before.</li>
+        <li>It starts the gateway, then the desktop. Both boot from read-only images. What they write goes to their memory, never to a disk image.</li>
+        <li>The Tor software in the gateway connects, with entry relays that are new in each session.</li>
+        <li>Probes in the desktop try every way around the gateway they know: other addresses, raw packets, DNS, IPv6. Your computer counts connections to itself at the same time. If one gets through, the session ends.</li>
+        <li>You get a desktop with the official, unmodified Tor Browser.</li>
+      </ol>
+      <h2>What the gateway accepts</h2>
+      <p>Four SOCKS ports, and nothing else. Tor Browser, the command line and other programs each use their own port, so they do not share circuits. The gateway does not forward packets, answer DNS queries or speak IPv6.</p>
+      <h2>What happens at the end</h2>
+      <p>Closing the window, <code>q</code> or <code>mayfly burn</code> kills both machines, and their memory goes back to the system. To keep a file, <code>mayfly export</code> copies it out and encrypts it before it touches your disk.</p>
+      <p>Two things can still write memory to your disk, and Mayfly controls neither: swap and sleep. <a href={local("limits/")}>The limits</a> say what it does about them on each system.</p>
+      <h2>What backs these claims</h2>
+      <p>The test suite takes control of both machines and tries to break each claim: it sends packets around the proxy, kills parts at the wrong moment, and searches the disk for a marker planted in memory. A claim without a passing test on a platform is not made for that platform.</p>
+      <p><a href={local("docs/testing/")}>The tests</a>, <a href={local("docs/architecture/")}>the architecture</a> and <a href={local("docs/decisions/")}>the decisions</a> go into detail.</p>
+    </div>
+  </div>
+</Page>

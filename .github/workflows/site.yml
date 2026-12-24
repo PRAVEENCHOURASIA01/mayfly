@@ -1,0 +1,67 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, docs/**, keys/**, install/**, scripts/make_installers.py, CHANGELOG.md, SECURITY.md, CONTRIBUTING.md, images/desktop/tree/usr/share/mayfly/wing.svg, .github/workflows/site.yml]
+  pull_request:
+    paths: [site/**, docs/**, install/**, CHANGELOG.md, .github/workflows/site.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build and check the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: site/.node-version
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install the pinned packages without running their scripts
+        run: npm --prefix site ci --ignore-scripts --no-fund --no-audit
+      - name: Check the packages for known vulnerabilities
+        run: npm --prefix site audit --audit-level=low
+      - name: Build
+        run: npm --prefix site run build
+      - name: Add the installers of the current release
+        run: python3 scripts/site_installers.py
+      - name: Check every page
+        run: node site/tools/check.mjs
+      - name: Measure with Lighthouse
+        run: python3 site/tools/lighthouse.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site/dist
+
+  publish:
+    name: Publish the site
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

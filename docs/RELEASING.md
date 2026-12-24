@@ -29,6 +29,7 @@ The environment needs the owner as required reviewer, and must accept only the b
 3. It runs every check and every test again, builds the programs and images without caches, and shows the hashes of all files.
 4. It waits up to 30 days for the approval. After it, the job signs both manifests and the list of hashes, compares each signature with `keys/release.pub`, attests where the files were built and what they contain, and publishes them.
 5. It rebuilds the website and pushes a branch `formula/v…` with the Homebrew formula. Merge that branch when its checks have passed.
+6. The workflow **Public install** then verifies every published file, and installs from the public command on clean Linux, Windows and macOS machines.
 
 ## Security updates
 

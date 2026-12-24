@@ -148,7 +148,7 @@ jobs:
     name: Offer the release on the site and in the tap
     needs: [prepare, publish]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
       actions: write
@@ -175,3 +175,7 @@ jobs:
           git push origin "formula/v$VERSION"
           gh workflow run ci.yml --ref "formula/v$VERSION"
           gh workflow run site.yml --ref main
+          sleep 15
+          site=$(gh run list --workflow site.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run watch "$site" --exit-status --interval 15 >/dev/null
+          gh workflow run public.yml --ref main

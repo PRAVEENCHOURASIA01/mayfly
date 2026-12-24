@@ -1,0 +1,66 @@
+name: Public install
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  files:
+    name: Verify every published file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          test -n "$tag" || { echo "::error::there is no release"; exit 1; }
+          echo "version=${tag#v}" >>"$GITHUB_OUTPUT"
+          ./scripts/verify_release.sh "${tag#v}"
+
+  install:
+    name: Install on a clean ${{ matrix.system }}
+    needs: files
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux with KVM
+            runner: ubuntu-24.04
+          - system: Windows with WHPX
+            runner: windows-2025
+          - system: Mac without virtualization
+            runner: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Provide a virtual screen
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends xvfb
+          Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+          echo "DISPLAY=:99" >>"$GITHUB_ENV"
+      - name: Install with the public command, use it and remove it
+        env:
+          VERSION: ${{ needs.files.outputs.version }}
+        run: python3 -I scripts/public_test.py "$VERSION"

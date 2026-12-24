@@ -54,17 +54,29 @@ impl Exports {
             FromGuest::ExportRefused(reason) => ExportPart::Refused(reason),
             other => return Ok(Some(other)),
         };
-        let mut transfer = self.take().ok_or(Violation)?;
-        let Some(finished) = transfer.accepts(&part) else {
-            transfer.forward(ExportPart::Broken);
-            return Err(Violation);
-        };
-        transfer.forward(part);
-        if !finished {
+        let (receiver, verdict) = {
             let mut slot = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            *slot = Some(transfer);
+            let transfer = slot.as_mut().ok_or(Violation)?;
+            let verdict = transfer.accepts(&part);
+            let receiver = transfer.receiver.clone();
+            if verdict != Some(false) {
+                slot.take();
+            }
+            (receiver, verdict)
+        };
+        let part = verdict.map_or(ExportPart::Broken, |_| part);
+        let heard = receiver.is_none_or(|receiver| receiver.send(part).is_ok());
+        if verdict == Some(false) && !heard {
+            self.stop_forwarding();
         }
-        Ok(None)
+        verdict.map(|_| None).ok_or(Violation)
+    }
+
+    fn stop_forwarding(&self) {
+        let mut slot = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(transfer) = slot.as_mut() {
+            transfer.receiver = None;
+        }
     }
 
     fn take(&self) -> Option<Transfer> {
@@ -85,14 +97,6 @@ impl Transfer {
             }
             (ExportPart::End, Some(0)) | (ExportPart::Refused(_), _) => Some(true),
             _ => None,
-        }
-    }
-
-    fn forward(&mut self, part: ExportPart) {
-        if let Some(receiver) = &self.receiver
-            && receiver.send(part).is_err()
-        {
-            self.receiver = None;
         }
     }
 }
@@ -165,5 +169,24 @@ mod tests {
         assert_eq!(exports.route(FromGuest::ExportEnd), Ok(None));
         let (sender, _receiver) = sync_channel(1);
         assert!(exports.expect(sender, 1));
+    }
+
+    #[test]
+    fn a_second_export_is_refused_while_the_first_waits_for_a_slow_reader() {
+        let (sender, parts) = sync_channel(1);
+        let exports = Exports::default();
+        assert!(exports.expect(sender, 10));
+        exports.route(FromGuest::ExportStart { size: 1 }).unwrap();
+        let waiting = exports.clone();
+        let guest = std::thread::spawn(move || waiting.route(FromGuest::ExportData(vec![7])));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(!guest.is_finished());
+        let (second, _refused) = sync_channel(1);
+        assert!(!exports.expect(second, 10));
+        assert_eq!(parts.recv().unwrap(), ExportPart::Start(1));
+        guest.join().unwrap().unwrap();
+        assert_eq!(parts.recv().unwrap(), ExportPart::Data(vec![7]));
+        exports.route(FromGuest::ExportEnd).unwrap();
+        assert_eq!(parts.recv().unwrap(), ExportPart::End);
     }
 }

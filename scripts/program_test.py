@@ -1,5 +1,7 @@
 import json
 import os
+import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,7 @@ HOME = Path(sys.argv[2]).resolve()
 KEY = ROOT / "out" / "test-key.pub"
 READY_LIMIT = 240
 ENV = {**os.environ, "MAYFLY_HOME": str(HOME), "MAYFLY_TEST_KEYS": str(KEY), "MAYFLY_TEST_HIDDEN": "1"}
+WITH_WINDOW = {key: value for key, value in ENV.items() if key != "MAYFLY_TEST_HIDDEN" or sys.platform == "darwin"}
 MACHINE = "qemu-system-x86_64" if ARCH == "x86-64" else "qemu-system-aarch64"
 failed = False
 
@@ -39,11 +42,28 @@ def status():
     return json.loads(text) if code == 0 else None
 
 
-def machines():
+def processes(name):
     if os.name == "nt":
-        command = ["tasklist", "/FI", f"IMAGENAME eq {MACHINE}.exe", "/FO", "CSV", "/NH"]
-        return subprocess.run(command, capture_output=True, text=True).stdout.count(MACHINE)
-    return len(subprocess.run(["pgrep", "-x", MACHINE], capture_output=True, text=True).stdout.split())
+        command = ["tasklist", "/FI", f"IMAGENAME eq {name}.exe", "/FO", "CSV", "/NH"]
+        rows = subprocess.run(command, capture_output=True, text=True).stdout.splitlines()
+        return [row.split('","')[1] for row in rows if name in row]
+    return subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout.split()
+
+
+def machines():
+    return len(processes(MACHINE))
+
+
+def open_ports(owners):
+    if os.name == "nt":
+        script = "@(Get-NetTCPConnection -State Listen; Get-NetUDPEndpoint) | ForEach-Object { '{0} {1}' -f $_.OwningProcess, $_.LocalPort }"
+        rows = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout
+        return [row for row in rows.splitlines() if row.split(" ")[0] in owners]
+    if sys.platform == "darwin":
+        command = ["lsof", "-nP", "-a", "-p", ",".join(owners), "-iTCP", "-sTCP:LISTEN"]
+        return subprocess.run(command, capture_output=True, text=True).stdout.splitlines()[1:]
+    rows = subprocess.run(["ss", "-Hlntup"], capture_output=True, text=True).stdout
+    return [row for row in rows.splitlines() if set(re.findall(r"pid=(\d+)", row)) & set(owners)]
 
 
 def gone(limit=10):
@@ -56,9 +76,9 @@ def gone(limit=10):
 
 
 class Session:
-    def __init__(self, *words):
+    def __init__(self, *words, env=ENV):
         self.log = tempfile.TemporaryFile("w+", encoding="utf-8")
-        self.process = subprocess.Popen([BINARY, "up", "--plain", "--lite", *words], env=ENV, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)
+        self.process = subprocess.Popen([BINARY, "up", "--plain", "--lite", *words], env=env, stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)
 
     def text(self):
         self.log.flush()
@@ -84,6 +104,10 @@ def first_session():
     print(session.text(), flush=True)
     check("the circuit has three relays", len(state["circuit"]) == 3, " > ".join(relay["country"] for relay in state["circuit"]))
     check("the desktop is isolated", state["isolation"]["result"] == "passed", f"{len(state['isolation'].get('findings', []))} probes")
+    with socket.create_server(("127.0.0.1", 0)):
+        check("control, an open port is found", len(open_ports([str(os.getpid())])) == 1)
+    ports = open_ports([*processes(MACHINE), *processes("mayfly")])
+    check("Mayfly and its machines open no port on this computer", not ports, " ".join(ports))
     code, text = mayfly("leaktest")
     check("leaktest passes", code == 0, f"exit {code}, {len(text.splitlines())} lines")
     code, text = mayfly("newid", "--yes")
@@ -95,7 +119,7 @@ def first_session():
 
 
 def forced_quit():
-    session = Session("--bridge", "obfs4")
+    session = Session("--bridge", "obfs4", env=WITH_WINDOW)
     state = session.ready()
     if not check("a session with obfs4 bridges becomes ready", state is not None, state["bridge"] if state else f"\n{session.text()}"):
         session.process.kill()
@@ -119,6 +143,8 @@ def main():
     check("doctor finds what a session needs", code in (0, 3), f"exit {code}")
     code, text = mayfly("verify")
     check("the images verify", code == 0, last(text))
+    code, text = mayfly("update", "--check", limit=240)
+    check("update asks the release page through the gateway", "no published release" in text, f"exit {code}, {last(text)}")
     first_session()
     forced_quit()
     raise SystemExit(failed)

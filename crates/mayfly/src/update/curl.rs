@@ -146,6 +146,9 @@ impl Curl {
                 .args(["--noproxy", ""])
                 .arg("--proxy")
                 .arg(proxy_address(proxy, circuit));
+            if let Some(drive) = proxy.ancestors().last().filter(|_| cfg!(windows)) {
+                command.current_dir(drive);
+            }
         }
         command
             .arg("--url")
@@ -158,8 +161,7 @@ impl Curl {
 }
 
 fn proxy_address(socket: &Path, circuit: u32) -> String {
-    let path: String = socket
-        .to_string_lossy()
+    let path: String = without_drive(&socket.to_string_lossy())
         .bytes()
         .map(|byte| match byte {
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' => {
@@ -169,6 +171,13 @@ fn proxy_address(socket: &Path, circuit: u32) -> String {
         })
         .collect();
     format!("socks5h://update:{circuit}@localhost{path}")
+}
+
+fn without_drive(path: &str) -> String {
+    match path.split_once(":\\") {
+        Some((_, rest)) if cfg!(windows) => format!("/{}", rest.replace('\\', "/")),
+        _ => path.to_owned(),
+    }
 }
 
 fn stop(child: &mut Child) -> Result<(), UpdateError> {

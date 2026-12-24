@@ -42,9 +42,6 @@ jobs:
           cargo build --locked --features mayfly-os/diagnostics --bin mayfly & build=$!
           winget install --id SoftwareFreedomConservancy.QEMU --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity || choco install qemu --yes --no-progress
           wait "$build"
-          "/c/Program Files/qemu/qemu-system-x86_64.exe" --version
-          "/c/Program Files/qemu/qemu-system-x86_64.exe" -accel help
-          "/c/Program Files/qemu/qemu-system-x86_64.exe" -help | grep -A4 -i "run-with\|-display"
       - name: Prepare a signed test release
         run: ./scripts/test_home.sh out/program x86-64 out/images/x86-64
       - name: Run the program

@@ -48,6 +48,8 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory() as folder:
         site = sys.argv[1].rstrip("/") + "/" if len(sys.argv) > 1 else serve(folder)
+        warm_up = measure(site)["audits"]["total-blocking-time"]["displayValue"]
+        print(f"INFO  the first start of Chrome is not counted: {warm_up} of blocking time", flush=True)
         for page in PAGES:
             result = measure(site + page)
             scores = {name: round(100 * (result["categories"][name]["score"] or 0)) for name in CATEGORIES}

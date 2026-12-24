@@ -20,12 +20,14 @@ PASS  /docs/decisions/: performance 100, accessibility 100, best-practices 100, 
 
 The SEO score is below the target of 95. The only fault Lighthouse names is that the site's own policy stops it from fetching `robots.txt`. [Decision 47](../DECISIONS.md) explains why the policy stays.
 
-## Two faults that only the CI machine showed
+## What the CI machine showed
 
-The first deployment stopped, because Lighthouse gave the home page 88 and the decisions page 92 for performance on a slower machine.
+The first deployment stopped, because Lighthouse gave the home page 88 and the decisions page 92 for performance.
 
-- The dots in the diagram moved by changing `left`, which made the browser lay out and paint the page again for every frame. They now move with `transform`, which needs neither.
-- The fonts arrived after the first paint and moved the text by 0.176 on the layout shift scale. The page now asks for the three fonts of the text first, and a font that still arrives late is not swapped in. Both pages score 100 on the same CI machine since then, with no shift.
+- **Decisions page, a fault of the site.** The fonts arrived after the first paint and moved the text by 0.176 on the layout shift scale. The page now asks for the three fonts of the text first, and a font that still arrives late is not swapped in. The shift is gone.
+- **Home page, a fault of the measurement.** The next change to the documents failed again, with 82. Six variants of the page, each without one part, were then measured five times each on four fresh machines. Only the very first measurement on each machine was slow, with 203, 802, 221 and 2045 ms of blocking time. The other 116 had 0 to 4 ms, whatever was left out. Chrome's first start on a new machine takes the processor time that Lighthouse charges to the page. The script now starts Chrome once before it measures, and prints what it left out. The required scores are the same.
+
+While looking for the cause, the dots in the diagram were changed to move with `transform` in place of `left`, so the browser no longer lays out and paints the page for every frame. With a processor slowed down 14 to 20 times, rendering work fell from 372 to 49 ms.
 
 ## What waits for the release
 

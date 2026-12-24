@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 10: the first release. It waits for the owner's signing key.
+Phase 10: the first release, 0.1.0. The owner's signing key exists, and the release waits for the owner's approval.
 
 ## Gates
 
@@ -30,15 +30,14 @@ Phase 10: the first release. It waits for the owner's signing key.
 
 ## Not done
 
-- `keys/release.pub` is empty. The owner must create the signing key before a released build can start a session. Until then only test keys are used.
 - WebTunnel and conjure bridges are configured but not tested. obfs4, Snowflake and meek have been.
 - `mayfly update` has been tested against a local server and through the Tor network, but not against a published release, because none exists.
 - Stopping a session before sleep is tested in parts, not by putting a computer to sleep.
 - No session has run on Linux arm64, or on a Linux or Windows computer with a real screen.
-- The release workflow has never run to its end, because it needs the owner's key and approval.
+- The release workflow has never run to its end, because it needs the owner's approval.
 
 ## Next step
 
-1. The owner creates the signing key and stores it, as [RELEASING.md](docs/RELEASING.md) describes.
-2. Merge the public key together with the texts for 0.1.0, which wait on the branch `next/0.1.0`.
-3. Start the workflow **Release**. The owner approves it. Then install from the public command on a clean machine and verify every file.
+1. The owner approves the run of the workflow **Release** for 0.1.0.
+2. Merge the branch `formula/v0.1.0`, verify every published file, and install from the public command on clean machines.
+3. Write the final report.

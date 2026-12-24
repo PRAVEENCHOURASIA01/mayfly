@@ -51,18 +51,30 @@ class Browser:
         return result.get("value", result) if isinstance(result, dict) else result
 
 
-browser = Browser(60)
-browser.ask("WebDriver:NewSession")
-browser.ask("WebDriver:SetTimeouts", pageLoad=80000, script=30000)
-for attempt in range(3):
-    try:
-        browser.ask("WebDriver:Navigate", url=sys.argv[1])
-        print("KIT page", " ".join(browser.ask("WebDriver:ExecuteScript", script="return document.body.innerText", args=[]).split())[:300])
-        break
-    except RuntimeError as problem:
-        print("KIT retry", " ".join(str(problem).split())[:160])
-time.sleep(1)
-facts = browser.ask("WebDriver:ExecuteScript", script=SCRIPT, args=[])
-print("KIT identity", json.dumps(facts, sort_keys=True))
-width, height = map(int, facts["inner"].split("x"))
-print("KIT rounded", "yes" if width % 200 == 0 and height % 100 == 0 else "no", facts["inner"])
+def visit(browser, page):
+    for _ in range(3):
+        try:
+            browser.ask("WebDriver:Navigate", url=page)
+            text = browser.ask("WebDriver:ExecuteScript", script="return document.body.innerText", args=[])
+            print("KIT page", " ".join(text.split())[:300])
+            return
+        except RuntimeError as problem:
+            print("KIT retry", " ".join(str(problem).split())[:160])
+
+
+def main():
+    browser = Browser(60)
+    browser.ask("WebDriver:NewSession")
+    browser.ask("WebDriver:SetTimeouts", pageLoad=80000, script=30000)
+    visit(browser, sys.argv[1])
+    time.sleep(1)
+    facts = browser.ask("WebDriver:ExecuteScript", script=SCRIPT, args=[])
+    if sys.argv[2:] == ["size"]:
+        print("KIT size", facts["inner"])
+        return
+    print("KIT identity", json.dumps(facts, sort_keys=True))
+    width, height = map(int, facts["inner"].split("x"))
+    print("KIT rounded", "yes" if width % 200 == 0 and height % 100 == 0 else "no", facts["inner"])
+
+
+main()

@@ -8,6 +8,9 @@
   <placement>
     <policy>center</policy>
   </placement>
+  <windowRules>
+    <windowRule identifier="Tor Browser" type="normal"><action name="Maximize" /></windowRule>
+  </windowRules>
   <focus>
     <followMouse>no</followMouse>
     <raiseOnFocus>yes</raiseOnFocus>
@@ -16,7 +19,7 @@
     <default />
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-space"><action name="Execute" command="fuzzel" /></keybind>
-    <keybind key="W-b"><action name="Execute" command="/opt/tor-browser/Browser/start-tor-browser --detach" /></keybind>
+    <keybind key="W-b"><action name="Execute" command="/usr/lib/mayfly/open-browser" /></keybind>
     <keybind key="W-e"><action name="Execute" command="thunar" /></keybind>
   </keyboard>
   <mouse>

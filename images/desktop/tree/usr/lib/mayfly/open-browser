@@ -1,0 +1,9 @@
+#!/bin/sh
+window="app_id:Tor Browser"
+/opt/tor-browser/Browser/start-tor-browser --detach "$@" || exit
+timeout 60 wlrctl toplevel waitfor "$window" || exit
+while timeout 5 wlrctl toplevel waitfor "$window" state:unmaximized; do
+    wlrctl toplevel maximize "$window" state:unmaximized
+    sleep 0.1
+done
+exit 0

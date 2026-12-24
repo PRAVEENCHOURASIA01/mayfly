@@ -11,12 +11,14 @@ use crate::pair::Pair;
 use crate::support::{Outcome, Tally};
 
 const REACH: &str = include_str!("../../../../testkit/desktop-checks/reach.py");
-const BROWSER: &str = include_str!("../../../../testkit/desktop-checks/browser.py");
+pub const BROWSER: &str = include_str!("../../../../testkit/desktop-checks/browser.py");
 const IDENTITY: &str = include_str!("../../../../testkit/desktop-checks/identity.sh");
 const SAMPLES: &str = include_str!("../../../../testkit/desktop-checks/sample.py");
 const CHECK_PAGE: &str = "https://check.torproject.org/api/ip";
 const LARGE_FILE: &str =
     "https://dist.torproject.org/torbrowser/16.0.4/tor-browser-linux-x86_64-16.0.4.tar.xz";
+const LOCAL_PAGE: &str = "data:text/html,size";
+const FRESH_STARTS: usize = 8;
 const PROBES: usize = 36;
 const CONTROLS: [&str; 3] = ["control-socks", "control-gateway-arp", "control-raw-tcp"];
 const SHORT: Duration = Duration::from_secs(20);
@@ -57,6 +59,7 @@ pub fn run(images: &Path, relays: &Path, evidence: &Path, memory: u32) -> Outcom
     browse(&mut pair, &mut tally)?;
     pair.control
         .screenshot(&evidence.join("desktop-browser.png"))?;
+    fresh_starts(&mut pair, &mut tally)?;
     programs_use_tor(&mut pair, &mut tally)?;
     every_program_starts(&mut pair, &mut tally, evidence)?;
     dies_with_tor(&mut pair, &mut tally)?;
@@ -175,9 +178,39 @@ fn nothing_else_works(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
     Ok(())
 }
 
+pub fn fresh_starts(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
+    let mut sizes = Vec::new();
+    for round in 0..FRESH_STARTS {
+        let load = if round % 2 == 0 { "0" } else { "1 2 3 4 5 6" };
+        let output = pair.desktop_shell.run(
+            &format!(
+                "pkill -x firefox.real; while pgrep -x firefox.real >/dev/null; do sleep 0.1; done; \
+                 rm -rf /home/user/.tor-browser; \
+                 for busy in {load}; do test $busy = 0 || timeout 12 sh -c 'while :; do :; done' & done; \
+                 ({AS_USER} /usr/lib/mayfly/open-browser --marionette >/dev/null 2>&1 &); \
+                 python3 -I /tmp/browser.py {LOCAL_PAGE} size; pkill timeout; wait"
+            ),
+            LONG,
+        )?;
+        let size = output
+            .iter()
+            .find_map(|line| line.strip_prefix("KIT size "))
+            .unwrap_or("no size")
+            .to_owned();
+        sizes.push(size);
+    }
+    let first = sizes.first().cloned().unwrap_or_default();
+    tally.check(
+        "test 6, every first start of Tor Browser gives the same window size, before it rounds the page",
+        first.contains('x') && sizes.iter().all(|size| *size == first),
+        &sizes.join(" "),
+    );
+    Ok(())
+}
+
 fn browse(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
     pair.desktop_shell.run(
-        &format!("{AS_USER} /opt/tor-browser/Browser/start-tor-browser --detach --marionette"),
+        &format!("({AS_USER} /usr/lib/mayfly/open-browser --marionette >/dev/null 2>&1 &)"),
         SHORT,
     )?;
     let started = Instant::now();

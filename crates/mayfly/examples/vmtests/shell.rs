@@ -3,8 +3,9 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
+use crate::desktop::{BROWSER, fresh_starts};
 use crate::pair::Pair;
-use crate::support::Outcome;
+use crate::support::{Outcome, Tally};
 
 const LIMIT: Duration = Duration::from_secs(100);
 const MEMORY: u32 = 3072;
@@ -20,6 +21,10 @@ pub fn run(images: &Path, evidence: &Path) -> Outcome<bool> {
             Some(("sleep", seconds)) => thread::sleep(Duration::from_secs(seconds.parse()?)),
             Some(("gateway", command)) => {
                 println!("{}", pair.gateway_shell.run(command, LIMIT)?.join("\n"));
+            }
+            None if line == "sizes" => {
+                pair.desktop_shell.install("/tmp/browser.py", BROWSER)?;
+                fresh_starts(&mut pair, &mut Tally::default())?;
             }
             _ => println!("{}", pair.desktop_shell.run(&line, LIMIT)?.join("\n")),
         }

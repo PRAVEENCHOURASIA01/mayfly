@@ -32,11 +32,14 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 
 | Script | Tests | Time on the development Mac |
 | --- | --- | --- |
+| `scripts/vm_tests.sh` | 1 to 7 with the real images, except fuzzing. Runs the suites below that do not disturb each other at the same time | About 120 s |
 | `scripts/gateway_test.sh` | 1 to 3 with a minimal desktop, directly and through obfs4 | About 60 s |
 | `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions | About 75 s |
 | `scripts/marker_test.sh` | 4 | About 30 s |
 | `scripts/signature_test.sh` | 5, every signed file | About 20 s |
 | `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals and 50 cycles | About 110 s |
+| `scripts/update_test.sh` | 8, the update part: damaged, longer, missing, changed and older releases from a local server | About 25 s |
+| `vmtests courier` | Downloads files through a gateway without a desktop and compares them with direct downloads | About 65 s |
 | `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |
 | `scripts/bridge_test.sh` | Connects through each kind of built-in bridge | About 100 s |
 

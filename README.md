@@ -63,6 +63,7 @@ There are no published images yet, so `mayfly up` cannot start a session from a 
 | `mayfly bridge` | Chooses how new sessions reach the Tor network |
 | `mayfly doctor` | Checks this computer |
 | `mayfly verify` | Checks the signature and hashes of the images |
+| `mayfly update [--check]` | Downloads the newest signed release through the Tor network, only when you ask |
 | `mayfly uninstall` | Removes everything Mayfly created |
 
 ## Security

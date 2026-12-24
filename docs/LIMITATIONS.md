@@ -19,6 +19,8 @@ Mayfly reduces some risks. It does not remove them.
 | The desktop can see the host's processor type | Hardware virtualization shows the guest the host's processor features. Tor Browser hides them from websites, but hostile code that has escaped the browser could read them | Do not treat two sessions on one computer as unlinkable to code running in the desktop |
 | Some programs ignore the SOCKS setting | Python's own `urllib`, for example, has no SOCKS support. Such programs get no connection, never a direct one | Use `curl`, `git`, Python's `requests` or Tor Browser |
 | Swap and sleep images are not searched by the marker test | macOS lets only the administrator read them | macOS encrypts its swap. See the marker test's report for what was searched |
+| The first download is visible | `mayfly update` needs a gateway to download through, and the first images bring that gateway | Download them with `--direct` on a network where that is acceptable, or copy the image folder from another computer. Both are checked in the same way |
+| Someone can hide a newer release from you | A signed manifest proves who made a release, not that it is the newest. Mayfly refuses to go back to an older one than it has seen | Compare the version with the release page now and then |
 | No sound | Mayfly attaches no sound device, which also rules out a microphone | None |
 | No independent audit | None has been done | Judge the code and tests yourself |
 

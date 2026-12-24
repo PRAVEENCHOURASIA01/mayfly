@@ -86,6 +86,20 @@ Each machine has one virtio-serial port to the host program. The protocol is ver
 
 An exported file is encrypted with age in the `mayfly export` process before anything is written to this computer's disk.
 
+## Updates
+
+Nothing is checked or downloaded until you run `mayfly update`. It then works in this order:
+
+1. It verifies the installed images and starts only the gateway. No desktop runs, and no session can start at the same time.
+2. It joins the private link in the desktop's place, with a small network stack inside `mayfly`, and connects to SOCKS port 9053.
+3. It runs the system's `curl` through that port. The gateway looks up every name.
+4. It downloads the signed manifest and checks its signature, architecture and release number.
+5. It downloads the files whose hashes are not installed already, stops at the size the manifest gives, and checks each hash.
+6. It swaps the image folders. If that is interrupted, the next session or update puts the old folder back.
+7. If the installer placed the `mayfly` program itself, it replaces that too. Otherwise it tells you to use your package manager.
+
+The first download has no gateway to use, so it needs `--direct`, which your network can see.
+
 ## Status
 
 [PROGRESS.md](../PROGRESS.md) says which of these parts exist today.

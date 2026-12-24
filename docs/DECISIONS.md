@@ -149,3 +149,29 @@ Snowflake, meek, WebTunnel and conjure bridges must look up a web address and ch
 ## 32. One accepted advisory
 
 `cargo audit` fails on every warning, with one exception: [RUSTSEC-2026-0374](https://rustsec.org/advisories/RUSTSEC-2026-0374), which says that `basic-toml` is unmaintained. It is not a vulnerability report. The crate comes with the `age` library, where a macro uses it while Mayfly is compiled, to read a settings file that belongs to `age`. It is not part of the finished program. `scripts/check.sh` fails if that changes. Remove the exception when `age` stops using it.
+
+## 33. `mayfly update` joins the private link itself
+
+Three ways to give the update a path through the gateway were compared:
+
+| Way | Problem |
+| --- | --- |
+| Run the download inside the desktop | The desktop is hostile by design, and its memory would have to hold a whole release |
+| Let QEMU forward a port from this computer to the gateway | Any program on this computer could use that port, and the gateway would accept traffic from outside the private link |
+| Join the private link in the desktop's place | Needs a small network stack in `mayfly` |
+
+The third was chosen. `smoltcp` provides that stack. It works on plain buffers and needs no administrator rights. Only Ethernet, IPv4 and TCP are compiled in. The gateway keeps the same rules, because it cannot tell the difference. Frames longer than Ethernet allows close the link.
+
+## 34. Use the system's `curl` for downloads
+
+`curl` is part of macOS and Windows, and the installer needs it anyway. It resumes cut downloads, supports SOCKS over a Unix socket since version 7.84, and gets its security fixes from the system. Building HTTPS into `mayfly` would add a TLS library and a certificate list that only change when Mayfly does. The signature decides what is accepted, so `curl` is trusted only to fetch bytes.
+
+Personal `curl` settings are ignored, only HTTPS is allowed, also after a redirect, and proxy variables cannot switch the proxy off. Each attempt uses a new SOCKS user name, so a retry gets a new circuit.
+
+## 35. The manifest also lists the programs
+
+One signature covers the images and the `mayfly` program for each platform. `mayfly update` replaces the program only when the installer recorded that it placed it there. A copy from Homebrew or from `cargo` is left alone.
+
+## 36. Tor Browser always opens maximized
+
+On its first start, Tor Browser gave web pages 1400x600 in some test runs and 1400x700 in others. Both are rounded sizes, but they differ. A window rule now maximizes it, and `open-browser` repeats that until the window manager confirms it. The web page in both test sessions then saw 1400x700. The browser itself is unchanged. The test starts it eight times from an empty profile, half of them on a busy machine.

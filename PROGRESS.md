@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 4: full command line, supervisor, guest channel, export and crash cleanup.
+Phase 5: design system, terminal interface and guest theme.
 
 ## Gates
 
@@ -12,6 +12,7 @@ Phase 4: full command line, supervisor, guest channel, export and crash cleanup.
 | 1 | Desktop reaches the gateway and nothing else | Passed on 2026-12-24 on macOS arm64 with HVF. [Evidence](docs/evidence/phase-1.md) |
 | 2 | Tests 1 to 3 pass | Passed on 2026-12-24 on macOS arm64 with the gateway image and a minimal test desktop, directly and through obfs4 bridges. [Evidence](docs/evidence/phase-2.md). Passed the same day in CI on Linux x86_64 with KVM |
 | 3 | Tests 4 to 6 pass | Passed on 2026-12-24 on macOS arm64 with the real desktop image. Tests 1 to 3 passed again with it. [Evidence](docs/evidence/phase-3.md) |
+| 4 | Test 7 passes | Passed on 2026-12-24 on macOS arm64, together with every command, crashes, `mayfly update` and test 4 with the real program. [Evidence](docs/evidence/phase-4.md) |
 
 ## Where full machine tests can run
 
@@ -26,11 +27,11 @@ Phase 4: full command line, supervisor, guest channel, export and crash cleanup.
 
 - `keys/release.pub` is empty. The owner must create the signing key before a released build can start a session. Until then only test keys are used.
 - WebTunnel and conjure bridges are configured but not tested. obfs4, Snowflake and meek have been.
-- `mayfly update` does not exist yet. It belongs to Phase 4 and needs the release layout.
+- `mayfly update` has been tested against a local server and through the Tor network, but not against a published release, because none exists.
 - Stopping a session before sleep is tested in parts, not by putting a computer to sleep.
 - Windows cannot yet tie a machine's life to `mayfly`, so it refuses to start one.
 - The desktop uses default program themes. The visual design belongs to Phase 5.
 
 ## Next step
 
-Write `mayfly update`, with downloads through the gateway, then record the Phase 4 gate and start `docs/DESIGN.md`.
+Build the terminal interface described in `docs/DESIGN.md`, then the guest theme. `scripts/vm_tests.sh` runs every test that needs virtual machines in about two minutes.

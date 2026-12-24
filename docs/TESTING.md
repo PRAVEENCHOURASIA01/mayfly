@@ -15,6 +15,11 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 
 ## Results
 
-None of these eight tests has run against release images yet.
+| # | macOS arm64, HVF | Linux x86_64, KVM in CI | Linux arm64 | Windows x86_64 |
+| --- | --- | --- | --- | --- |
+| 1 | Pass with a test desktop | Not run | Not run | Not run |
+| 2 | Pass | Not run | Not run | Not run |
+| 3 | Pass with a test desktop | Not run | Not run | Not run |
+| 4 to 8 | Not run | Not run | Not run | Not run |
 
-A smaller isolation test runs today with a minimal test system: [Phase 1 evidence](evidence/phase-1.md). CI repeats it on Linux x86_64 with KVM.
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md).

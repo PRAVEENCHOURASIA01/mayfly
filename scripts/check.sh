@@ -30,6 +30,10 @@ cross_lint() {
     CARGO_TARGET_DIR="target/check-$1" cargo clippy --locked --workspace --all-targets --target "$1" -- -D warnings
 }
 
+lint_diagnostics() {
+    CARGO_TARGET_DIR=target/check-diagnostics cargo clippy --locked --workspace --all-targets --features mayfly-os/diagnostics -- -D warnings
+}
+
 native_test() {
     CARGO_TARGET_DIR=target/check-test cargo test --locked --workspace
 }
@@ -40,6 +44,7 @@ lint_shell() {
 
 start format cargo fmt --all --check
 start lint cargo clippy --locked --workspace --all-targets -- -D warnings
+start lint-diagnostics lint_diagnostics
 start test native_test
 start shell lint_shell
 start advisories cargo audit --deny warnings

@@ -1,18 +1,14 @@
 use std::collections::BTreeMap;
-use std::env;
-use std::error::Error;
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, Write};
 use std::net::{IpAddr, TcpListener, UdpSocket};
-use std::path::{Path, PathBuf};
-use std::process::{ChildStdout, Command, ExitCode, Stdio};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::path::Path;
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use mayfly_os::host::{Host, accelerator, qemu};
+use crate::support::{Console, Outcome, backend, wait_for_socket};
 use mayfly_os::session::SessionDirectory;
-use mayfly_os::vm::qemu::{Execution, QemuBackend};
-use mayfly_os::vm::{Console, Hypervisor, Machine, MachineSpec, Network, Role};
+use mayfly_os::vm::{Diagnostics, Hypervisor, MachineSpec, Network, Role};
 
 const TIME_LIMIT: Duration = Duration::from_secs(60);
 const KILL_LIMIT: Duration = Duration::from_secs(1);
@@ -51,10 +47,19 @@ struct Findings {
     controls: BTreeMap<String, String>,
     reached: BTreeMap<String, String>,
     cards: Option<String>,
-    finished: usize,
 }
 
 impl Findings {
+    fn read(&mut self, role: Role, console: &Console, deadline: Instant) {
+        while let Some(line) = console.next_line(deadline) {
+            println!("[{role}] {line}");
+            if line == "KIT done" {
+                return;
+            }
+            self.record(&line);
+        }
+    }
+
     fn record(&mut self, line: &str) {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words.as_slice() {
@@ -66,7 +71,6 @@ impl Findings {
                 self.reached.insert((*name).to_owned(), (*state).to_owned());
             }
             ["KIT", "cards", count] => self.cards = Some((*count).to_owned()),
-            ["KIT", "done"] => self.finished += 1,
             _ => {}
         }
     }
@@ -128,32 +132,8 @@ fn host_can_ping() -> io::Result<bool> {
     Ok(output.status.success())
 }
 
-fn main() -> ExitCode {
-    match run() {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
-        Err(error) => {
-            eprintln!("isolation: {error}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-fn run() -> Result<bool, Box<dyn Error>> {
-    let mut arguments = env::args_os().skip(1);
-    let kit = PathBuf::from(
-        arguments
-            .next()
-            .ok_or("usage: isolation <testkit> [--hold]")?,
-    );
-    let hold = arguments
-        .next()
-        .is_some_and(|argument| argument == "--hold");
-
-    let host = Host::CURRENT;
-    let program = qemu::locate(host)?;
-    let accelerator = accelerator::detect(host.system).map_err(|missing| missing.reason)?;
-    let backend = QemuBackend::new(program.path, host, Execution::Accelerated(accelerator))?;
+pub fn run(kit: &Path, hold: bool) -> Outcome<bool> {
+    let backend = backend()?;
 
     let lan = local_address()?;
     let control = TcpListener::bind(("0.0.0.0", 0))?;
@@ -170,33 +150,38 @@ fn run() -> Result<bool, Box<dyn Error>> {
     };
 
     let started = Instant::now();
+    let gateway_console = directory.path().join("gateway.sock");
+    let desktop_console = directory.path().join("desktop.sock");
     let mut gateway = backend.start(&machine(
-        &kit,
+        kit,
         Network::Gateway { link: link.clone() },
         command_line(Role::Gateway),
+        &gateway_console,
     ))?;
+    wait_for_socket(&gateway_console, gateway.as_mut())?;
+    let gateway_output = Console::open(Role::Gateway, &gateway_console)?;
     wait_for_socket(&link, gateway.as_mut())?;
     let mut desktop = backend.start(&machine(
-        &kit,
+        kit,
         Network::Desktop { link },
         command_line(Role::Desktop),
+        &desktop_console,
     ))?;
+    wait_for_socket(&desktop_console, desktop.as_mut())?;
+    let desktop_output = Console::open(Role::Desktop, &desktop_console)?;
     println!(
         "processes {} {}",
         gateway.process_id(),
         desktop.process_id()
     );
 
-    let (sender, receiver) = mpsc::channel();
-    for running in [&mut gateway, &mut desktop] {
-        let console = running
-            .take_console()
-            .ok_or("the console was not captured")?;
-        follow(running.role(), console, sender.clone());
+    let mut findings = Findings::default();
+    for (role, console) in [
+        (Role::Gateway, gateway_output),
+        (Role::Desktop, desktop_output),
+    ] {
+        findings.read(role, &console, started + TIME_LIMIT);
     }
-    drop(sender);
-
-    let findings = collect(&receiver, started);
     println!("collected in {:.1} s", started.elapsed().as_secs_f32());
 
     if hold {
@@ -225,7 +210,7 @@ fn run() -> Result<bool, Box<dyn Error>> {
     Ok(passed)
 }
 
-fn machine(kit: &Path, network: Network, command_line: String) -> MachineSpec {
+fn machine(kit: &Path, network: Network, command_line: String, console: &Path) -> MachineSpec {
     MachineSpec {
         network,
         memory_mib: 256,
@@ -233,7 +218,12 @@ fn machine(kit: &Path, network: Network, command_line: String) -> MachineSpec {
         kernel: kit.join("kernel"),
         initrd: kit.join("initrd"),
         command_line,
-        console: Console::Captured,
+        root_image: None,
+        bridges: None,
+        diagnostics: Diagnostics {
+            console: Some(console.to_owned()),
+            uplink_capture: None,
+        },
     }
 }
 
@@ -241,42 +231,4 @@ fn local_address() -> io::Result<IpAddr> {
     let socket = UdpSocket::bind(("0.0.0.0", 0))?;
     socket.connect(("1.1.1.1", 443))?;
     Ok(socket.local_addr()?.ip())
-}
-
-fn wait_for_socket(path: &Path, gateway: &mut dyn Machine) -> Result<(), Box<dyn Error>> {
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !path.exists() {
-        if !gateway.is_running()? {
-            return Err("the gateway machine stopped before it opened the private link".into());
-        }
-        if Instant::now() > deadline {
-            return Err("the gateway machine did not open the private link".into());
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-    Ok(())
-}
-
-fn follow(role: Role, console: ChildStdout, sender: Sender<String>) {
-    thread::spawn(move || {
-        for line in BufReader::new(console).split(b'\n').map_while(Result::ok) {
-            let line = String::from_utf8_lossy(&line).trim().to_owned();
-            println!("[{role}] {line}");
-            if sender.send(line).is_err() {
-                return;
-            }
-        }
-    });
-}
-
-fn collect(receiver: &Receiver<String>, started: Instant) -> Findings {
-    let mut findings = Findings::default();
-    while findings.finished < 2 {
-        let left = TIME_LIMIT.saturating_sub(started.elapsed());
-        match receiver.recv_timeout(left) {
-            Ok(line) => findings.record(&line),
-            Err(_) => break,
-        }
-    }
-    findings
 }

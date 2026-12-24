@@ -1,0 +1,5 @@
+enable nftables.service
+enable systemd-networkd.service
+enable apparmor.service
+enable tor.service
+disable *

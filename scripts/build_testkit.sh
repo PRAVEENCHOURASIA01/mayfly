@@ -63,7 +63,7 @@ for module in net/core/failover drivers/net/net_failover drivers/net/virtio_net;
     xz -dc "$modules/$module.ko.xz" >"$stage/initrd/modules/$(basename "$module").ko"
 done
 cp "$stage/busybox/usr/bin/busybox" "$stage/initrd/bin/busybox"
-cp "$root/testkit/init" "$root/testkit/gateway" "$root/testkit/desktop" "$stage/initrd/"
+cp "$root/testkit/init" "$root/testkit/gateway" "$root/testkit/desktop" "$root/testkit/shell" "$stage/initrd/"
 chmod 755 "$stage/initrd/init" "$stage/initrd/bin/busybox"
 (cd "$stage/initrd" && find . | LC_ALL=C sort | bsdtar --format newc --uid 0 --gid 0 -cnf - -T -) | gzip -9n >"$kit/initrd"
 cp "$stage/kernel/boot/vmlinuz-$release" "$kit/kernel"

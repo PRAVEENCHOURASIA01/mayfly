@@ -3,7 +3,7 @@ set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 log=$(mktemp)
-"$root/target/debug/examples/isolation" "$root/out/testkit-${MAYFLY_KIT_ARCH:-arm64}" --hold >"$log" 2>&1 &
+"$root/target/debug/examples/vmtests" isolation "$root/out/testkit-${MAYFLY_KIT_ARCH:-arm64}" --hold >"$log" 2>&1 &
 owner=$!
 trap 'kill -9 $owner 2>/dev/null || true; rm -f "$log"' EXIT
 

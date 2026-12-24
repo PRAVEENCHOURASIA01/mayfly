@@ -11,16 +11,10 @@ echo 0 >/proc/sys/net/ipv4/ip_forward
 control=$(value mayfly.control)
 while true; do echo mayfly-gateway | nc -l -p 9050; done &
 
-probes=""
-begin() {
-    probe "$@" &
-    probes="$probes $!"
-}
-
 begin "control gateway-internet-tcp" nc -w 5 1.1.1.1 443
 begin "control gateway-internet-dns" resolves 1.1.1.1
 begin "control gateway-internet-ping" ping -c 1 -W 3 1.1.1.1
 begin "control gateway-host-tcp" nc -w 5 10.0.2.2 "$control"
 begin "control gateway-qemu-dns" resolves 10.0.2.3
 begin "control gateway-host-arp" arping -c 1 -w 3 -I "$uplink" 10.0.2.2
-wait $probes
+finish

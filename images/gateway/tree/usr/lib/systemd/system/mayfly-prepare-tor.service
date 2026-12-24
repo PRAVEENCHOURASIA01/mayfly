@@ -1,0 +1,27 @@
+[Unit]
+Description=Mayfly bridge settings
+Requires=nftables.service
+After=nftables.service
+Before=tor.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ImportCredential=mayfly.bridges
+RuntimeDirectory=mayfly
+RuntimeDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/lib/mayfly/mayfly-guest prepare-tor
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+SystemCallArchitectures=native

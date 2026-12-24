@@ -28,6 +28,23 @@ If the accelerator is missing, Mayfly refuses to start unless the user passes `-
 
 The gateway's QEMU process listens on a Unix socket inside a directory that only the user can open. The desktop's QEMU process connects to it. Each Ethernet frame between the two machines crosses that socket, and no host network interface is involved.
 
+## Gateway
+
+The gateway offers four SOCKS ports on the private link. Each port isolates circuits in its own way:
+
+| Port | Used for | Isolation |
+| --- | --- | --- |
+| 9050 | General programs | By destination address and port |
+| 9051 | Git, curl and Python | By destination address |
+| 9052 | Tor Browser | By the SOCKS user name and password that Tor Browser sets for each site |
+| 9053 | Everything else | By client protocol |
+
+The firewall drops everything by default. Only the `tor` user may open connections, and never to private ranges or the host. Bridges that must look up names may reach QEMU's name server, and Snowflake and conjure may send UDP. Those rules are added only when such a bridge is chosen.
+
+Bridge lines reach the gateway through QEMU's `fw_cfg` device, read from a pipe, so they never appear in the process list or in a file. The guest program checks every line before it writes the Tor settings.
+
+If the firewall fails to load, the network and the Tor software do not start.
+
 ## Signed images
 
 A manifest lists the version, kernel command line, and the SHA-256 hash of each kernel, initrd and disk image. The command line contains the dm-verity root hash. The host program checks the manifest's signature against a public key compiled into it, checks every hash, and refuses older versions. Only then does it start a machine.

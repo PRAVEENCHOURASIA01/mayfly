@@ -3,7 +3,6 @@ pub mod qemu;
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
-use std::process::ChildStdout;
 
 use thiserror::Error;
 
@@ -37,10 +36,11 @@ impl Network {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Console {
-    Off,
-    Captured,
+#[cfg(feature = "diagnostics")]
+#[derive(Clone, Debug, Default)]
+pub struct Diagnostics {
+    pub console: Option<PathBuf>,
+    pub uplink_capture: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -51,7 +51,10 @@ pub struct MachineSpec {
     pub kernel: PathBuf,
     pub initrd: PathBuf,
     pub command_line: String,
-    pub console: Console,
+    pub root_image: Option<PathBuf>,
+    pub bridges: Option<String>,
+    #[cfg(feature = "diagnostics")]
+    pub diagnostics: Diagnostics,
 }
 
 #[derive(Debug, Error)]
@@ -72,6 +75,5 @@ pub trait Machine: fmt::Debug + Send {
     fn role(&self) -> Role;
     fn process_id(&self) -> u32;
     fn is_running(&mut self) -> Result<bool, VmError>;
-    fn take_console(&mut self) -> Option<ChildStdout>;
     fn kill(&mut self) -> Result<(), VmError>;
 }

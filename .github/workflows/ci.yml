@@ -115,12 +115,12 @@ jobs:
         run: |
           ./scripts/build_testkit.sh amd64 &
           kit=$!
-          cargo build --locked --example isolation
+          cargo build --locked --features mayfly-os/diagnostics --example vmtests
           wait "$kit"
       - name: Prove that the desktop reaches only the gateway
         run: |
           mkdir -p out
-          target/debug/examples/isolation out/testkit-amd64 | tee out/isolation.txt
+          target/debug/examples/vmtests isolation out/testkit-amd64 | tee out/isolation.txt
       - name: Prove that a forced quit stops both machines
         run: MAYFLY_KIT_ARCH=amd64 ./scripts/forced_quit.sh | tee out/forced-quit.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

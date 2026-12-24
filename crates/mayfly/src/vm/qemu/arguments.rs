@@ -3,7 +3,7 @@ use std::path::Path;
 use super::{Execution, QemuBackend};
 use crate::host::Arch;
 use crate::host::accelerator::Accelerator;
-use crate::vm::{Console, MachineSpec, Network, VmError};
+use crate::vm::{MachineSpec, Network, VmError};
 
 const LINK_MAC_GATEWAY: &str = "52:54:00:6d:66:01";
 const LINK_MAC_DESKTOP: &str = "52:54:00:6d:66:02";
@@ -52,8 +52,17 @@ pub fn build(backend: &QemuBackend, spec: &MachineSpec) -> Result<Vec<String>, V
     arguments.option("-initrd", text(&spec.initrd)?);
     arguments.option("-append", spec.command_line.clone());
     arguments.option("-device", "virtio-rng-pci");
-    console(&mut arguments, spec.console);
+    if let Some(path) = &spec.root_image {
+        root_image(&mut arguments, path)?;
+    }
+    if spec.bridges.is_some() {
+        arguments.option(
+            "-fw_cfg",
+            "name=opt/io.systemd.credentials/mayfly.bridges,file=/dev/stdin",
+        );
+    }
     network(&mut arguments, &spec.network)?;
+    diagnostics(&mut arguments, spec)?;
     Ok(arguments.0)
 }
 
@@ -86,14 +95,47 @@ fn processor(execution: Execution) -> &'static str {
     }
 }
 
-fn console(arguments: &mut Arguments, console: Console) {
-    match console {
-        Console::Off => arguments.option("-serial", "none"),
-        Console::Captured => {
-            arguments.option("-chardev", "stdio,id=console,signal=off");
+fn root_image(arguments: &mut Arguments, path: &Path) -> Result<(), VmError> {
+    arguments.option(
+        "-blockdev",
+        format!(
+            "driver=raw,node-name=root,read-only=on,file.driver=file,file.read-only=on,file.locking=off,file.filename={}",
+            text(path)?
+        ),
+    );
+    arguments.option("-device", "virtio-blk-pci,drive=root");
+    Ok(())
+}
+
+#[cfg(feature = "diagnostics")]
+fn diagnostics(arguments: &mut Arguments, spec: &MachineSpec) -> Result<(), VmError> {
+    match &spec.diagnostics.console {
+        Some(path) => {
+            arguments.option(
+                "-chardev",
+                format!("socket,id=console,path={},server=on,wait=on", text(path)?),
+            );
             arguments.option("-serial", "chardev:console");
         }
+        None => arguments.option("-serial", "none"),
     }
+    if let (Network::Gateway { .. }, Some(path)) = (&spec.network, &spec.diagnostics.uplink_capture)
+    {
+        arguments.option(
+            "-object",
+            format!(
+                "filter-dump,id=capture,netdev=uplink,maxlen=96,file={}",
+                text(path)?
+            ),
+        );
+    }
+    Ok(())
+}
+
+#[cfg(not(feature = "diagnostics"))]
+fn diagnostics(arguments: &mut Arguments, _spec: &MachineSpec) -> Result<(), VmError> {
+    arguments.option("-serial", "none");
+    Ok(())
 }
 
 fn network(arguments: &mut Arguments, network: &Network) -> Result<(), VmError> {
@@ -158,7 +200,10 @@ mod tests {
             kernel: PathBuf::from("/images/kernel"),
             initrd: PathBuf::from("/images/initrd"),
             command_line: "quiet".to_owned(),
-            console: Console::Off,
+            root_image: Some(PathBuf::from("/images/root")),
+            bridges: None,
+            #[cfg(feature = "diagnostics")]
+            diagnostics: crate::vm::Diagnostics::default(),
         }
     }
 
@@ -224,6 +269,32 @@ mod tests {
             ] {
                 assert!(!line.contains(forbidden), "{forbidden} is present");
             }
+        }
+    }
+
+    #[test]
+    fn images_are_attached_read_only() {
+        let line = line(desktop());
+        assert!(line.contains("node-name=root,read-only=on"));
+        assert!(line.contains("file.read-only=on"));
+        assert!(!line.contains("read-only=off"));
+    }
+
+    #[test]
+    fn bridge_lines_never_appear_in_the_process_list() {
+        let backend = backend(Arch::Arm64, Execution::Emulated);
+        let mut spec = spec(gateway());
+        spec.bridges = Some("obfs4 198.51.100.7:443 cert=secret".to_owned());
+        let line = build(&backend, &spec).unwrap().join(" ");
+        assert!(line.contains("mayfly.bridges,file=/dev/stdin"));
+        assert!(!line.contains("198.51.100.7"));
+    }
+
+    #[test]
+    fn a_normal_start_records_nothing() {
+        for line in [line(gateway()), line(desktop())] {
+            assert!(!line.contains("filter-dump"));
+            assert!(!line.contains("-chardev"));
         }
     }
 

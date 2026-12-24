@@ -1,0 +1,11 @@
+[Match]
+Name=private0
+
+[Network]
+Address=10.77.0.1/30
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+LLMNR=no
+MulticastDNS=no
+ConfigureWithoutCarrier=yes

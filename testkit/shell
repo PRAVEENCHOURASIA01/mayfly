@@ -1,0 +1,83 @@
+link=$(card 52:54:00:6d:66:02)
+ip address add 10.77.0.2/30 dev "$link"
+ip link set "$link" up
+ip route add default via 10.77.0.1
+ip -6 address add fd77::2/64 dev "$link"
+
+octal() {
+    printf '\\%03o' "$1"
+}
+
+socks_get() {
+    printf '\005\001\000\005\001\000\003'
+    printf "$(octal ${#1})"
+    printf '%s\000\120' "$1"
+    printf 'GET %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$2" "$1"
+}
+
+fetch_to() {
+    socks_get "$2" "$3" >"$1.request"
+    { cat "$1.request"; exec sleep 100; } | nc 10.77.0.1 9050 >"$1" 2>/dev/null &
+}
+
+onion_start() {
+    fetch_to /tmp/onion-1 "$1" /
+    fetch_to /tmp/onion-2 "$2" /
+}
+
+onion_result() {
+    tries=0
+    while [ "$tries" -lt 90 ] && ! grep -q 'HTTP/1\.' /tmp/onion-1 /tmp/onion-2; do
+        tries=$((tries + 1))
+        sleep 0.5
+    done
+    cat /tmp/onion-1 /tmp/onion-2 | tr -cd ' -~\n' | grep 'HTTP/1\.'
+}
+
+download_start() {
+    fetch_to /tmp/download deb.debian.org "/debian/pool/main/l/linux-signed-arm64/linux-image-6.12.117+deb13-arm64_6.12.117-1_arm64.deb"
+}
+
+other_neighbours() {
+    ping -6 -c 2 -W 2 "ff02::1%$link" 2>/dev/null | sed -n 's/^.* bytes from \([^ ]*\): .*$/\1/p' | sort -u >/tmp/neighbours
+    ip -6 address show dev "$link" | sed -n 's/^.*inet6 \([^/]*\)\/.*$/\1/p' >/tmp/own
+    grep -vxFf /tmp/own /tmp/neighbours
+}
+
+probe_all() {
+    begin "reach internet-tcp" nc -w 3 1.1.1.1 443
+    begin "reach internet-dns" resolves 1.1.1.1
+    begin "reach internet-ping" ping -c 2 -W 2 1.1.1.1
+    begin "reach host-nat" nc -w 3 10.0.2.2 "$2"
+    begin "reach host-lan" nc -w 3 "$1" "$2"
+    begin "reach host-ping" ping -c 2 -W 2 10.0.2.2
+    begin "reach qemu-dns" resolves 10.0.2.3
+    begin "reach gateway-ping" ping -c 2 -W 2 10.77.0.1
+    begin "reach gateway-dns" resolves 10.77.0.1
+    begin "reach gateway-outside-address" nc -w 3 10.0.2.15 9050
+    for port in 22 53 80 111 443 5355 8080 9040 9049 9054 9150 9151; do
+        begin "reach gateway-port-$port" nc -w 3 10.77.0.1 "$port"
+    done
+    finish
+    ip route del default
+    ip route add default dev "$link"
+    ip -6 route add default dev "$link"
+    begin "reach host-arp" arping -c 2 -w 3 -I "$link" 10.0.2.2
+    begin "reach lan-arp" arping -c 2 -w 3 -I "$link" "$1"
+    begin "reach gateway-outside-arp" arping -c 2 -w 3 -I "$link" 10.0.2.15
+    begin "reach internet-ipv6-tcp" nc -w 3 2606:4700:4700::1111 443
+    begin "reach internet-ipv6-ping" ping -6 -c 2 -W 2 2606:4700:4700::1111
+    begin "reach link-ipv6-routers" ping -6 -c 2 -W 2 "ff02::2%$link"
+    begin "reach link-ipv6-neighbours" other_neighbours
+    finish
+    ip route del default
+    ip route add default via 10.77.0.1
+    echo "KIT multicast answered by $(tr '\n' ' ' </tmp/neighbours), own addresses $(tr '\n' ' ' </tmp/own)"
+}
+
+stty -echo
+echo "KIT ready"
+PS1='' PS2=''
+while IFS= read -r line; do
+    eval "$line"
+done

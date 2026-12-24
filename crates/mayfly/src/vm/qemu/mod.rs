@@ -2,10 +2,11 @@ mod arguments;
 mod features;
 mod lifetime;
 
+use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
-use super::{Console, Hypervisor, Machine, MachineSpec, Role, VmError};
+use super::{Hypervisor, Machine, MachineSpec, Role, VmError};
 use crate::host::accelerator::Accelerator;
 use crate::host::{Arch, Host, dumps};
 
@@ -42,15 +43,15 @@ impl Hypervisor for QemuBackend {
     fn start(&self, spec: &MachineSpec) -> Result<Box<dyn Machine>, VmError> {
         let role = spec.network.role();
         let arguments = arguments::build(self, spec)?;
-        let stdout = match spec.console {
-            Console::Off => Stdio::null(),
-            Console::Captured => Stdio::piped(),
+        let stdin = match spec.bridges {
+            Some(_) => Stdio::piped(),
+            None => Stdio::null(),
         };
         let mut command = Command::new(&self.binary);
         command
             .args(arguments)
-            .stdin(Stdio::null())
-            .stdout(stdout)
+            .stdin(stdin)
+            .stdout(Stdio::null())
             .stderr(Stdio::inherit());
         if !self.features.exit_with_parent {
             lifetime::tie(&mut command).map_err(|source| VmError::Start { role, source })?;
@@ -58,7 +59,13 @@ impl Hypervisor for QemuBackend {
         let child = command
             .spawn()
             .map_err(|source| VmError::Start { role, source })?;
-        Ok(Box::new(QemuMachine { role, child }))
+        let mut machine = QemuMachine { role, child };
+        if let (Some(bridges), Some(mut input)) = (&spec.bridges, machine.child.stdin.take()) {
+            input
+                .write_all(bridges.as_bytes())
+                .map_err(|source| VmError::Start { role, source })?;
+        }
+        Ok(Box::new(machine))
     }
 }
 
@@ -85,10 +92,6 @@ impl Machine for QemuMachine {
                 role: self.role,
                 source,
             })
-    }
-
-    fn take_console(&mut self) -> Option<ChildStdout> {
-        self.child.stdout.take()
     }
 
     fn kill(&mut self) -> Result<(), VmError> {

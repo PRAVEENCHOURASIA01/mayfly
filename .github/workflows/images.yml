@@ -1,0 +1,121 @@
+name: Images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/**
+      - crates/guest/**
+      - testkit/**
+      - .github/workflows/images.yml
+  pull_request:
+    paths:
+      - images/**
+      - crates/guest/**
+      - testkit/**
+      - .github/workflows/images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MAYFLY_TOOLCHAIN: 1.100.1
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - arch: x86-64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal -c rustfmt,clippy -t ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: guest-${{ matrix.target }}
+      - uses: systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b
+      - name: Build the guest program
+        run: cargo build --locked --release -p mayfly-guest --target ${{ matrix.target }}
+      - name: Verify and stage upstream files
+        run: ./images/stage.sh ${{ matrix.arch }}
+      - name: Build the gateway image
+        run: sudo env "PATH=$PATH" MKOSI="$(command -v mkosi)" ./images/build.sh gateway ${{ matrix.arch }}
+      - name: Show sizes and hashes
+        run: |
+          cd out/images/${{ matrix.arch }}
+          sudo chown "$USER" gateway.*
+          ls -l gateway.*
+          sha256sum gateway.raw gateway.vmlinuz gateway.initrd gateway.cmdline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: images-${{ matrix.arch }}
+          path: |
+            out/images/${{ matrix.arch }}/gateway.raw
+            out/images/${{ matrix.arch }}/gateway.vmlinuz
+            out/images/${{ matrix.arch }}/gateway.initrd
+            out/images/${{ matrix.arch }}/gateway.cmdline
+            out/images/${{ matrix.arch }}/gateway.manifest
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: Gateway tests on KVM
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: images-x86-64
+          path: out/images/x86-64
+      - name: Install QEMU and allow this user to use KVM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
+          sudo chmod 666 /dev/kvm
+      - name: Prepare the test system, harness, relay list and bridge list
+        run: |
+          jobs_failed=0
+          ./scripts/build_testkit.sh amd64 & kit=$!
+          ./scripts/fetch_relays.sh & relays=$!
+          ./scripts/fetch_bridges.sh & bridges=$!
+          cargo build --locked --features mayfly-os/diagnostics --example vmtests || jobs_failed=1
+          wait "$kit" || jobs_failed=1
+          wait "$relays" || jobs_failed=1
+          wait "$bridges" || jobs_failed=1
+          exit "$jobs_failed"
+      - name: Run tests 1 to 3
+        run: ./scripts/gateway_test.sh x86-64 "$PWD/out/images/x86-64" "$PWD/out/testkit-amd64"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: evidence-gateway-kvm
+          path: out/gateway-*.txt
+          retention-days: 30

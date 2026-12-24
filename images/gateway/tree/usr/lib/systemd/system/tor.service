@@ -1,0 +1,45 @@
+[Unit]
+Description=Tor software
+Requires=nftables.service systemd-networkd.service mayfly-prepare-tor.service
+After=nftables.service systemd-networkd.service mayfly-prepare-tor.service
+
+[Service]
+Type=exec
+User=tor
+Group=tor
+Environment=LD_LIBRARY_PATH=/usr/lib/mayfly/tor
+ExecStart=/usr/lib/mayfly/tor/tor --defaults-torrc /usr/lib/mayfly/torrc -f /run/mayfly/torrc
+Restart=no
+StateDirectory=tor
+StateDirectoryMode=0700
+RuntimeDirectory=tor
+RuntimeDirectoryMode=0750
+UMask=0027
+LimitCORE=0
+LimitNOFILE=16384
+CapabilityBoundingSet=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

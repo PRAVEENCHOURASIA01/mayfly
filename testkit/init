@@ -35,6 +35,17 @@ probe() {
     fi
 }
 
+probes=""
+begin() {
+    probe "$@" &
+    probes="$probes $!"
+}
+
+finish() {
+    wait $probes
+    probes=""
+}
+
 resolves() {
     nslookup -type=a example.com "$1" | grep -q '^Name:'
 }

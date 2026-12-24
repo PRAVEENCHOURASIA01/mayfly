@@ -1,0 +1,20 @@
+DataDirectory /var/lib/tor
+ControlSocket /run/tor/control
+ControlSocketsGroupWritable 1
+CookieAuthentication 1
+CookieAuthFile /run/tor/cookie
+CookieAuthFileGroupReadable 1
+AvoidDiskWrites 1
+ClientOnly 1
+ClientUseIPv6 0
+DisableDebuggerAttachment 1
+GeoIPFile /usr/lib/mayfly/geoip
+GeoIPv6File /usr/lib/mayfly/geoip6
+Log notice stdout
+SafeLogging 1
+SocksPolicy accept 10.77.0.2
+SocksPolicy reject *
+SocksPort 10.77.0.1:9050 IsolateDestAddr IsolateDestPort
+SocksPort 10.77.0.1:9051 IsolateDestAddr
+SocksPort 10.77.0.1:9052 IsolateSOCKSAuth KeepAliveIsolateSOCKSAuth
+SocksPort 10.77.0.1:9053 IsolateClientProtocol

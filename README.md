@@ -4,7 +4,7 @@ A disposable private desktop that you start from a terminal. `mayfly up` opens a
 
 > **Status: in development. There is no release to install yet.** Do not rely on this code for your safety. [PROGRESS.md](PROGRESS.md) lists what is built and what has been tested.
 
-Not independently audited.
+Not independently audited. Website: <https://praveenchourasia01.github.io/mayfly/>
 
 ## What it is for
 

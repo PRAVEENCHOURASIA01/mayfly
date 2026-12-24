@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 8: the website, and phase 9: the self-review. Both are built and wait for their last checks.
+Phase 10: the first release. It waits for the owner's signing key.
 
 ## Gates
 
@@ -16,6 +16,8 @@ Phase 8: the website, and phase 9: the self-review. Both are built and wait for 
 | 5 | Every state shown is real, works at 80x24, `--no-anim` works | Passed on 2026-12-24 on macOS arm64. [Evidence](docs/evidence/phase-5.md) |
 | 6 | Test 8 passes where hardware is available, the rest is labelled experimental | Passed on 2026-12-25 on macOS arm64, and in CI on Linux x86_64 with KVM and Windows x86_64 with WHPX. Every platform stays experimental. [Evidence](docs/evidence/phase-6.md) |
 | 7 | Performance targets measured and published | Passed on 2026-12-25 on macOS arm64. [Evidence](docs/evidence/phase-7.md), [results](docs/PERFORMANCE.md) |
+| 8 | Site live, install commands work, no third-party requests | Site live since 2026-12-25 with no third-party requests. [Evidence](docs/evidence/phase-8.md). The install commands need a release, so this gate closes with phase 10 |
+| 9 | No open high or critical finding, published as a self-review | Passed on 2026-12-25: 7 findings, 2 medium and 5 low, all fixed. [Self-review](docs/SELF-REVIEW.md) |
 
 ## Where full machine tests can run
 
@@ -37,6 +39,6 @@ Phase 8: the website, and phase 9: the self-review. Both are built and wait for 
 
 ## Next step
 
-1. Publish the website and check it at its public address.
-2. The owner creates the signing key and stores it, as [RELEASING.md](docs/RELEASING.md) describes.
-3. Start the workflow **Release** for 0.1.0. The owner approves it. Then install from the public command on a clean machine and verify every file.
+1. The owner creates the signing key and stores it, as [RELEASING.md](docs/RELEASING.md) describes.
+2. Merge the public key together with the texts for 0.1.0, which wait on the branch `next/0.1.0`.
+3. Start the workflow **Release**. The owner approves it. Then install from the public command on a clean machine and verify every file.

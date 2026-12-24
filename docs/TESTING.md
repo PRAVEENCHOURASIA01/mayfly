@@ -26,7 +26,7 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 | 7 | Pass | Pass | Not run | Not run |
 | 8 | Pass | Pass on Ubuntu | Not run | Pass in CI |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md), [Phase 6](evidence/phase-6.md), [Phase 7](evidence/phase-7.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md), [Phase 6](evidence/phase-6.md), [Phase 7](evidence/phase-7.md), [Phase 8](evidence/phase-8.md).
 
 ## Running them
 

@@ -86,6 +86,12 @@ Each machine has one virtio-serial port to the host program. The protocol is ver
 
 An exported file is encrypted with age in the `mayfly export` process before anything is written to this computer's disk.
 
+## Dashboard
+
+`mayfly up` shows a dashboard when it runs in a terminal, and plain lines otherwise or with `--plain`. Both are views of the supervisor's state and can only send it the orders that `burn`, `newid` and `leaktest` send. The view runs on the main thread, the supervisor on another, and keys arrive from a third. If drawing fails, the session is burned.
+
+The animation at the end starts only after the supervisor has finished, which means that both machines are gone and the session folder is removed. [DESIGN.md](DESIGN.md) says where each value comes from.
+
 ## Updates
 
 Nothing is checked or downloaded until you run `mayfly update`. It then works in this order:

@@ -175,3 +175,21 @@ One signature covers the images and the `mayfly` program for each platform. `may
 ## 36. Tor Browser always opens maximized
 
 On its first start, Tor Browser gave web pages 1400x600 in some test runs and 1400x700 in others. Both are rounded sizes, but they differ. A window rule now maximizes it, and `open-browser` repeats that until the window manager confirms it. The web page in both test sessions then saw 1400x700. The browser itself is unchanged. The test starts it eight times from an empty profile, half of them on a busy machine.
+
+## 37. The dashboard reads the same state as `mayfly status`
+
+The supervisor owns one state record. `mayfly status --json`, the plain view and the dashboard all read it, and nothing else. A test runs the dashboard in a real 80 by 24 terminal and compares what is on the screen with what `status --json` says at the same moment. `ratatui` draws the screen, without its default features. It only redraws cells that changed, and its test backend lets unit tests read a drawn screen.
+
+## 38. Keys are read on their own thread
+
+When a terminal window closes, the terminal library's reader never returns: it reads the end of the input again and again. With keys and drawing on one thread, the dashboard therefore never noticed the hangup signal, and both machines kept running after their window was gone. The live test found this. Keys now arrive from a thread of their own, so nothing the terminal does can delay a burn.
+
+For the same reason, problems that are found while the machines stop are held back until the normal screen is there again. Printed earlier, they would vanish with the dashboard.
+
+## 39. B612 for the desktop
+
+The design needed a typeface made for reading measurements. IBM Plex Mono was the first idea, but Debian ships it only in `contrib`, and the images use `main` alone. B612 was made for cockpit screens, is in `main`, and has a mono and a proportional face. DejaVu stays installed for the characters it does not have.
+
+## 40. How the desktop theme avoids Tor Browser
+
+GTK programs could get a theme from a settings file, but Tor Browser would read the same file. The theme is therefore named only in the `GTK_THEME` variable of the desktop session, and `open-browser` removes that variable before it starts Tor Browser. Fonts that are added to the image are invisible to web pages, because Tor Browser brings its own font list. The desktop test checks both on every run.

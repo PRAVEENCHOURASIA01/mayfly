@@ -23,21 +23,22 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 | 4 | Pass | Pass with the test harness | Not run | Not run |
 | 5 | Pass | Pass with the test harness | Not run | Not run |
 | 6 | Pass | Pass | Not run | Not run |
-| 7 | Pass | Not run | Not run | Not run |
+| 7 | Pass | Pass | Not run | Not run |
 | 8 | Not run | Not run | Not run | Not run |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md).
 
 ## Running them
 
 | Script | Tests | Time on the development Mac |
 | --- | --- | --- |
-| `scripts/vm_tests.sh` | 1 to 7 with the real images, except fuzzing. Runs the suites below that do not disturb each other at the same time | About 120 s |
+| `scripts/vm_tests.sh` | 1 to 7 with the real images, except fuzzing. Runs the suites below that do not disturb each other at the same time | About 200 s |
 | `scripts/gateway_test.sh` | 1 to 3 with a minimal desktop, directly and through obfs4 | About 60 s |
 | `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions | About 75 s |
 | `scripts/marker_test.sh` | 4 | About 30 s |
 | `scripts/signature_test.sh` | 5, every signed file | About 20 s |
 | `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals and 50 cycles | About 110 s |
+| `scripts/console_test.py` | The dashboard in real terminals: compares every value with `mayfly status --json`, uses the keys, closes the window, and times the first screen. Needs `tmux` | 35 to 65 s |
 | `scripts/update_test.sh` | 8, the update part: damaged, longer, missing, changed and older releases from a local server | About 25 s |
 | `vmtests courier` | Downloads files through a gateway without a desktop and compares them with direct downloads | About 65 s |
 | `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |

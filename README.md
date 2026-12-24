@@ -54,7 +54,7 @@ There are no published images yet, so `mayfly up` cannot start a session from a 
 
 | Command | What it does |
 | --- | --- |
-| `mayfly up [--lite] [--bridge obfs4]` | Starts a session and watches it |
+| `mayfly up [--lite] [--bridge obfs4]` | Starts a session and shows its dashboard |
 | `mayfly status` | Shows the running session |
 | `mayfly newid` | Rebuilds the desktop with new circuits |
 | `mayfly burn` | Kills the session at once |
@@ -65,6 +65,19 @@ There are no published images yet, so `mayfly up` cannot start a session from a 
 | `mayfly verify` | Checks the signature and hashes of the images |
 | `mayfly update [--check]` | Downloads the newest signed release through the Tor network, only when you ask |
 | `mayfly uninstall` | Removes everything Mayfly created |
+
+### The dashboard
+
+`mayfly up` fills the terminal with what the session is doing: the relays in use by country, traffic, the isolation check, the image check, memory and time. Every value is measured. The same values are in `mayfly status --json`.
+
+Press `?` for the keys and `:` for commands. `q` asks before it ends the session, `:burn` does not. It needs a terminal of at least 80 by 24.
+
+| Option | Effect |
+| --- | --- |
+| `--plain` | Prints lines instead |
+| `--no-anim` | Leaves out the 0.6 second animation at the end. The machines are already gone when it starts |
+| `--theme dusk`, `nymph` or `dawn` | Colours for this session. `t` changes them and remembers the choice |
+| `NO_COLOR=1` | No colour codes at all |
 
 ## Security
 

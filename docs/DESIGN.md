@@ -1,6 +1,6 @@
 # Design
 
-One identity covers the terminal interface, the guest desktop and the website. This document was written before any of them were built.
+One identity covers the terminal interface, the guest desktop and the website. This document was written before the first of them was built.
 
 ## Idea
 
@@ -47,7 +47,7 @@ Each colour has one job, in all three places. A colour never carries a meaning a
 
 The lowest contrast of any text colour, on Ground or on Panel, is 6.3 in Dusk, 6.1 in Nymph and 4.8 in Dawn. WCAG AA asks for 4.5. A unit test in the terminal interface recalculates this for every pair.
 
-Terminals without 24-bit colour get the nearest of the 256 standard colours. With `NO_COLOR` set, the interface uses bold, dim and reversed text only.
+Terminals without 24-bit colour get the nearest of the 256 standard colours, which a second test checks. With `NO_COLOR` set, the interface uses bold, dim and reversed text only.
 
 ## Type
 
@@ -78,22 +78,30 @@ On the desktop the wing is the wallpaper. On the website it is the opening drawi
 ### Layout at 80 by 24
 
 ```text
- mayfly  READY                                   dusk  full  HVF  age 00:14:22
-┌ circuit ──────────────────────────────┐┌ checks ─────────────────────────────┐
-│ this computer                         ││ isolation  SEALED      26 probes    │
-│   │                                   ││ images     VERIFIED    0.1.0        │
-│ ● DE  relayname           entry       ││ memory     NOT LOCKED  why: enter   │
-│   │                                   ││ gateway    READY       212/512 MiB  │
-│ ● NL  relayname           middle      ││ desktop    READY       911/2048 MiB │
-│   │                                   ││ tor        100%        Done         │
-│ ● US  relayname           exit        │└─────────────────────────────────────┘
-│   │                                   │┌ throughput ─────────────────────────┐
-│ the web                               ││ ▁▂▅▇▃▁▁▂▃                           │
-└───────────────────────────────────────┘└─────────────────────────────────────┘
+ mayfly  READY                                    dusk  lite  HVF  age 00:00:16
+┌ circuit ─────────────────────────────┐┌ checks ──────────────────────────────┐
+│ this computer                        ││ isolation  SEALED      22 paths shut │
+│   │                                  ││ images     VERIFIED    in 257 ms     │
+│   ● NL relayname             entry   ││ memory     NOT LOCKED  enter for why │
+│   │                                  ││ gateway    READY       137/512 MiB   │
+│   ● PL relayname             middle  ││ desktop    READY       206/2048 MiB  │
+│   │                                  ││ tor        100%        Done          │
+│   ● DE relayname             exit    │└──────────────────────────────────────┘
+│   │                                  │┌ throughput ──────────────────────────┐
+│ the internet                         ││ in 4.8 KB/s     out 5.3 KB/s         │
+│                                      ││               ▂█▆                    │
+│                                      ││▆  ▁       ▂▇▆████▂▂▂▂▃▄▆▄▄▅▅▅▂       │
+└──────────────────────────────────────┘└──────────────────────────────────────┘
 ┌ log ─────────────────────────────────────────────────────────────────────────┐
-│ 00:00:03  Desktop: ready 3.2 s after the start.                              │
+│ 00:00:11  Tor: 56% Loading relay descriptors                                 │
+│ 00:00:12  Tor: 58% Loading relay descriptors                                 │
+│ 00:00:14  Tor: 75% Loaded enough directory info to build circuits            │
+│ 00:00:14  Tor: 95% Establishing a Tor circuit                                │
+│ 00:00:15  Tor: 100% Done                                                     │
+│ 00:00:15  Ready. Everything in this desktop is lost when it closes.          │
+│ 00:00:15  The lamp is lit. Make it count.                                    │
 └──────────────────────────────────────────────────────────────────────────────┘
- : command   n new identity   l leak test   ? help   q quit
+ : command   n new identity   L leak test   t theme   ? help   q quit
 ```
 
 Larger windows give the extra room to the log and the throughput history. A window below 80 by 24 gets one line that says so, and the session goes on.
@@ -143,7 +151,7 @@ Short sentences. Dry, a little amused, never cute about danger.
 
 | Situation | Text |
 | --- | --- |
-| Session is ready | The lamp is lit. Nothing in here survives you. |
+| Session is ready | The lamp is lit. Make it count. |
 | Quit question | Everything in the desktop will be gone. That is the idea. Burn it? |
 | After 24 hours | A day old. Most adult mayflies do not get this far. |
 | Unknown command | Never heard of it. Press ? for the ones that exist. |
@@ -154,6 +162,8 @@ The interface never says that anyone is invisible, untraceable or safe.
 
 ## Guest desktop
 
-- Ground and Panel for windows, Lamp for the focused title bar, Line for the others
-- The wing as wallpaper, low in contrast so that icons and windows stay readable
-- The same look for everyone. Tor Browser is not themed or changed in any way
+- Ground and Panel for windows. The focused window has a Lamp border and title, the others Line and Muted
+- The wing as wallpaper, drawn in Line on Panel so that windows stay readable. One lamp is lit at its root. A unit test checks that it has the same curves as the wing in the terminal
+- Always Dusk, the same for everyone. `--theme` changes the terminal interface only, so that it cannot tell two people's desktops apart
+- Tor Browser is not themed or changed in any way. The GTK theme reaches programs through one variable, and `open-browser` removes it. A test checks that, and that web pages cannot see the added fonts
+- The terminal adds a blue, a violet and a sky colour for programs that ask for them. They have no meaning in Mayfly itself

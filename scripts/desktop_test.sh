@@ -5,7 +5,7 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 arch=${1:-arm64}
 images=${2:-$root/out/images/$arch}
 memory=${3:-2048}
-limit=230
+limit=540
 window=${MAYFLY_TEST_WINDOW:-}
 unset MAYFLY_TEST_WINDOW
 cd "$root" || exit 1

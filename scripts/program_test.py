@@ -16,8 +16,8 @@ BINARY = ROOT / "target" / "debug" / f"mayfly{SUFFIX}"
 ARCH = sys.argv[1]
 HOME = Path(sys.argv[2]).resolve()
 KEY = ROOT / "out" / "test-key.pub"
-READY_LIMIT = 240
-WHOLE_LIMIT = 900
+READY_LIMIT = 360
+WHOLE_LIMIT = 1200
 HELPER_LIMIT = 60
 ENV = {**os.environ, "MAYFLY_HOME": str(HOME), "MAYFLY_TEST_KEYS": str(KEY), "MAYFLY_TEST_HIDDEN": "1"}
 WITH_WINDOW = {key: value for key, value in ENV.items() if key != "MAYFLY_TEST_HIDDEN" or sys.platform == "darwin"}

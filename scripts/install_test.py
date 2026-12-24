@@ -23,7 +23,7 @@ SERVED = WORK / "served"
 REQUESTS = WORK / "requests.txt"
 FIRST = "0.1.0-one"
 SECOND = "0.1.0-two"
-READY_LIMIT = 240
+READY_LIMIT = 360
 if WINDOWS:
     TARGET = "x86_64-pc-windows-msvc"
     DATA = PERSON / "mayfly"

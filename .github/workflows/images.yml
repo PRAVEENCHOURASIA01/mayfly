@@ -102,7 +102,7 @@ jobs:
     name: Tests ${{ matrix.tests }} on KVM
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +182,7 @@ jobs:
     name: ${{ matrix.tests }} on ${{ matrix.system }}
     needs: build
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

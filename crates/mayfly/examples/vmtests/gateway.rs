@@ -14,7 +14,7 @@ use crate::support::{Console, Outcome, Tally, backend, wait_for_socket};
 const TCP: u8 = 6;
 pub const GATEWAY_ON_UPLINK: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 15);
 const BOOT_LIMIT: Duration = Duration::from_secs(40);
-const TOR_LIMIT: Duration = Duration::from_secs(120);
+const TOR_LIMIT: Duration = Duration::from_secs(360);
 const SHORT: Duration = Duration::from_secs(20);
 const ONIONS: [&str; 2] = [
     "2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion",

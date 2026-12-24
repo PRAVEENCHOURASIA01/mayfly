@@ -46,10 +46,12 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | `scripts/formula_test.sh <program>` | Installs, tests and removes the Homebrew formula. It runs only on a CI machine, because it changes Homebrew | About 60 s in CI |
 | `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s, and longer when the Tor network is slow |
 | `site/tools/check.mjs` | Reads every built page of the website: links, policy, requests to other sites, inline code, the required notices, and claims that go too far | Under 1 s |
-| `site/tools/lighthouse.py [address]` | Lighthouse on four pages, 95 or more in every category | About 25 s |
+| `site/tools/lighthouse.py [address]` | Lighthouse on four pages, 95 or more in every category, with the one exception in [Decision 47](DECISIONS.md) | About 25 s |
 | `scripts/update_test.sh` | 8, the update part: damaged, longer, missing, changed and older releases from a local server | About 25 s |
 | `vmtests courier` | Downloads files through a gateway without a desktop and compares them with direct downloads | About 65 s |
 | `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |
 | `scripts/bridge_test.sh` | Connects through each kind of built-in bridge | About 100 s |
+
+The tests use the real Tor network, which can stall. Tor itself waits 5 minutes for a relay that stopped answering during the first download, and 60 seconds for a circuit until it has learned a better limit. The tests wait a little longer than that, so a stall makes a run slow but does not fail it.
 
 Build the program and the harness first with `cargo build --features mayfly-os/diagnostics --bin mayfly --example vmtests`. That feature adds test keys, consoles and packet capture. Released builds do not contain it.

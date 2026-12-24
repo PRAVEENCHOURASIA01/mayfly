@@ -12,9 +12,9 @@ use crate::program::{Finished, Program, Running, gone, machines};
 use crate::signatures::flip_random_byte;
 use crate::support::{Outcome, Tally};
 
-const TOR_LIMIT: Duration = Duration::from_secs(170);
+const TOR_LIMIT: Duration = Duration::from_secs(360);
 const BOOT_LIMIT: Duration = Duration::from_secs(40);
-const CIRCUIT_LIMIT: Duration = Duration::from_secs(20);
+const CIRCUIT_LIMIT: Duration = Duration::from_secs(75);
 const SHORT: Duration = Duration::from_secs(10);
 const BURN_TARGET: Duration = Duration::from_secs(1);
 const FILE_SIZE: u64 = 20_000_000;

@@ -150,7 +150,13 @@ impl Supervisor {
             }
         }
         let exports = Exports::default();
-        let gateway_spec = gateway_spec(&plan, images.gateway(), &directory, lock_memory.is_ok());
+        let gateway_spec = gateway_spec(
+            plan.bridge.as_ref(),
+            plan.size.gateway_cpus,
+            images.gateway(),
+            &directory,
+            lock_memory.is_ok(),
+        );
         let mut gateway = Guest::start(
             &hypervisor,
             gateway_spec,
@@ -317,10 +323,11 @@ impl Supervisor {
     }
 
     fn advance(&mut self) -> Option<Ending> {
-        let (tor, desktop_ready, isolation) = {
+        let (tor, gateway_ready, desktop_ready, isolation) = {
             let state = self.shared.change();
             (
                 state.tor.percent,
+                state.gateway.ready,
                 state.desktop.ready,
                 state.isolation.clone(),
             )
@@ -330,7 +337,7 @@ impl Supervisor {
             Isolation::NotRun if desktop_ready && tor > 0 && self.probes.is_none() => {
                 self.start_probes(Vec::new());
             }
-            Isolation::Passed(_) if desktop_ready && tor == DONE => {
+            Isolation::Passed(_) if gateway_ready && desktop_ready && tor == DONE => {
                 let mut state = self.shared.change();
                 if matches!(state.stage, Stage::Starting | Stage::Renewing) {
                     state.stage = Stage::Ready;
@@ -639,7 +646,10 @@ pub fn architecture() -> &'static str {
     }
 }
 
-fn wait_for_link(directory: &SessionDirectory, gateway: &mut Guest) -> Result<(), SessionError> {
+pub fn wait_for_link(
+    directory: &SessionDirectory,
+    gateway: &mut Guest,
+) -> Result<(), SessionError> {
     let link = directory.link();
     let deadline = Instant::now() + LINK_LIMIT;
     while !link.exists() {
@@ -651,8 +661,9 @@ fn wait_for_link(directory: &SessionDirectory, gateway: &mut Guest) -> Result<()
     Ok(())
 }
 
-fn gateway_spec(
-    plan: &Plan,
+pub fn gateway_spec(
+    bridge: Option<&Bridge>,
+    cpus: u32,
     files: VerifiedMachine,
     directory: &SessionDirectory,
     lock_memory: bool,
@@ -661,15 +672,8 @@ fn gateway_spec(
         link: directory.link(),
     };
     MachineSpec {
-        bridges: plan.bridge.as_ref().map(|bridge| bridge.credential.clone()),
-        ..spec(
-            network,
-            files,
-            directory,
-            GATEWAY_MIB,
-            plan.size.gateway_cpus,
-            lock_memory,
-        )
+        bridges: bridge.map(|bridge| bridge.credential.clone()),
+        ..spec(network, files, directory, GATEWAY_MIB, cpus, lock_memory)
     }
 }
 

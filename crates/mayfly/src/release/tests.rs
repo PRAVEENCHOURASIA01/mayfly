@@ -73,6 +73,7 @@ impl Fixture {
             "architecture": "arm64",
             "tor_browser": "16.0.4",
             "machines": { "gateway": machine("gateway"), "desktop": machine("desktop") },
+            "programs": {},
         })
     }
 

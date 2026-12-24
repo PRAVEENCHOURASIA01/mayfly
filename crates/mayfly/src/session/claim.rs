@@ -9,6 +9,7 @@ use thiserror::Error;
 
 use super::directory::is_session_folder;
 use crate::home::{Home, HomeError};
+use crate::release::swap;
 
 #[derive(Debug, Error)]
 pub enum ClaimError {
@@ -58,6 +59,10 @@ impl Claim {
             home: home.clone(),
             _lock: lock,
         };
+        swap::recover(home).map_err(|source| ClaimError::File {
+            path: home.images(),
+            source,
+        })?;
         let leftovers = claim.clear_leftovers()?;
         Ok((claim, leftovers))
     }
@@ -175,6 +180,7 @@ fn kill_machines(folder: &Path) -> Result<usize, ClaimError> {
     Ok(system
         .processes()
         .values()
+        .filter(|process| process.thread_kind().is_none())
         .filter(|process| {
             let words = process.cmd();
             let is_qemu = words

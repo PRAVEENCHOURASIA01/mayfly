@@ -8,6 +8,7 @@ mod signals;
 pub mod status;
 pub mod uninstall;
 pub mod up;
+pub mod update;
 pub mod verify;
 
 use std::io::{self, Write};

@@ -1,4 +1,5 @@
 pub mod claim;
+pub mod courier;
 mod decoy;
 mod directory;
 mod exports;
@@ -12,6 +13,7 @@ pub mod state;
 mod supervisor;
 #[cfg(feature = "diagnostics")]
 mod testing;
+mod tunnel;
 
 use std::io;
 use std::sync::mpsc::{SyncSender, sync_channel};
@@ -49,6 +51,8 @@ pub enum SessionError {
     Hypervisor(io::Error),
     #[error("the private link did not appear: {0}")]
     Link(io::Error),
+    #[error("{0}")]
+    Courier(&'static str),
     #[error("{0}")]
     Renewal(String),
 }

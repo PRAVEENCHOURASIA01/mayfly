@@ -20,6 +20,14 @@ def machine(folder, name):
     }
 
 
+def programs(folder):
+    prefix = "mayfly-"
+    return {
+        path.name.removeprefix(prefix).removesuffix(".exe"): entry(folder, path.name)
+        for path in sorted(folder.glob(f"{prefix}*"))
+    }
+
+
 def pinned(root, name):
     for line in (root / "images" / "versions").read_text().splitlines():
         key, _, value = line.partition("=")
@@ -40,6 +48,7 @@ def main():
         "architecture": sys.argv[2],
         "tor_browser": pinned(root, "TOR_BROWSER_VERSION"),
         "machines": {name: machine(folder, name) for name in ("gateway", "desktop")},
+        "programs": programs(folder),
     }
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 

@@ -9,9 +9,12 @@ use crate::session::claim::Claim;
 
 pub fn run(yes: bool, dry_run: bool) -> Outcome {
     let home = Home::locate()?;
-    let installed = receipt(&home)?;
+    let installed = home.installed()?;
     let own = [
         home.images(),
+        home.incoming(),
+        home.previous(),
+        home.incoming_program(),
         home.history(),
         home.bridge(),
         home.record(),
@@ -53,18 +56,6 @@ pub fn run(yes: bool, dry_run: bool) -> Outcome {
     }
     println!("Mayfly has been removed.");
     Ok(Exit::Success)
-}
-
-fn receipt(home: &Home) -> Result<Vec<PathBuf>, CommandError> {
-    match fs::read_to_string(home.receipt()) {
-        Ok(text) => Ok(text
-            .lines()
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .collect()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(error) => Err(error.into()),
-    }
 }
 
 fn remove(path: &Path) -> io::Result<()> {

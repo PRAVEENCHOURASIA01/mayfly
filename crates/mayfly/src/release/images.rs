@@ -53,6 +53,31 @@ impl ImageStore {
         history: &History,
         rollback: Rollback,
     ) -> Result<VerifiedImages, ReleaseError> {
+        let images = self.check(keys, history, rollback)?;
+        history.accept(images.manifest.serial)?;
+        Ok(images)
+    }
+
+    pub fn check(
+        &self,
+        keys: &TrustedKeys,
+        history: &History,
+        rollback: Rollback,
+    ) -> Result<VerifiedImages, ReleaseError> {
+        let manifest = self.offered(keys, history, rollback)?;
+        self.check_files(&manifest)?;
+        Ok(VerifiedImages {
+            manifest,
+            folder: self.folder.clone(),
+        })
+    }
+
+    pub fn offered(
+        &self,
+        keys: &TrustedKeys,
+        history: &History,
+        rollback: Rollback,
+    ) -> Result<Manifest, ReleaseError> {
         let manifest = self.signed_manifest(keys)?;
         if manifest.architecture != self.architecture {
             return Err(ReleaseError::WrongArchitecture {
@@ -69,15 +94,10 @@ impl ImageStore {
                 newest,
             });
         }
-        self.check_files(&manifest)?;
-        history.accept(manifest.serial)?;
-        Ok(VerifiedImages {
-            manifest,
-            folder: self.folder.clone(),
-        })
+        Ok(manifest)
     }
 
-    fn signed_manifest(&self, keys: &TrustedKeys) -> Result<Manifest, ReleaseError> {
+    pub fn signed_manifest(&self, keys: &TrustedKeys) -> Result<Manifest, ReleaseError> {
         let path = self.folder.join(MANIFEST_NAME);
         if !path.exists() {
             return Err(ReleaseError::Missing(self.folder.clone()));
@@ -92,7 +112,12 @@ impl ImageStore {
         thread::scope(|scope| {
             let checks: Vec<_> = manifest
                 .files()
-                .map(|file| (file, scope.spawn(|| check_file(&self.folder, file))))
+                .map(|file| {
+                    (
+                        file,
+                        scope.spawn(|| file.check(&self.folder.join(&file.name))),
+                    )
+                })
                 .collect();
             checks.into_iter().try_for_each(|(file, check)| {
                 check
@@ -143,26 +168,27 @@ fn read_small(path: &Path) -> Result<Vec<u8>, ReleaseError> {
     Ok(bytes)
 }
 
-fn check_file(folder: &Path, file: &FileEntry) -> Result<(), ReleaseError> {
-    let path = folder.join(&file.name);
-    let failed = |source| ReleaseError::Read {
-        path: path.clone(),
-        source,
-    };
-    let found = fs::metadata(&path).map_err(failed)?.len();
-    if found != file.size {
-        return Err(ReleaseError::WrongSize {
-            name: file.name.clone(),
-            found,
-            wanted: file.size,
-        });
+impl FileEntry {
+    pub fn check(&self, path: &Path) -> Result<(), ReleaseError> {
+        let failed = |source| ReleaseError::Read {
+            path: path.to_owned(),
+            source,
+        };
+        let found = fs::metadata(path).map_err(failed)?.len();
+        if found != self.size {
+            return Err(ReleaseError::WrongSize {
+                name: self.name.clone(),
+                found,
+                wanted: self.size,
+            });
+        }
+        if hash(path).map_err(failed)? != self.sha256 {
+            return Err(ReleaseError::Damaged {
+                name: self.name.clone(),
+            });
+        }
+        Ok(())
     }
-    if hash(&path).map_err(failed)? != file.sha256 {
-        return Err(ReleaseError::Damaged {
-            name: file.name.clone(),
-        });
-    }
-    Ok(())
 }
 
 fn hash(path: &Path) -> io::Result<String> {

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -27,6 +28,7 @@ pub struct Manifest {
     pub architecture: String,
     pub tor_browser: String,
     pub machines: Machines,
+    pub programs: BTreeMap<String, FileEntry>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -84,8 +86,13 @@ impl Manifest {
                 return Err(format!("{text:?} is not a valid name"));
             }
         }
+        for target in self.programs.keys() {
+            if target.is_empty() || !target.chars().all(is_name_character) {
+                return Err(format!("{target:?} is not a valid platform name"));
+            }
+        }
         let mut names = Vec::new();
-        for file in self.files() {
+        for file in self.files().chain(self.programs.values()) {
             file.validate()?;
             if names.contains(&&file.name) {
                 return Err(format!("{} is listed twice", file.name));

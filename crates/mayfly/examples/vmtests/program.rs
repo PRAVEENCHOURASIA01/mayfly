@@ -253,6 +253,7 @@ pub fn machines(folder: &Path) -> Outcome<Vec<(u32, Role)>> {
     Ok(system
         .processes()
         .iter()
+        .filter(|(_, process)| process.thread_kind().is_none())
         .filter_map(|(id, process)| {
             let line = process
                 .cmd()

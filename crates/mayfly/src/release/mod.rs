@@ -3,6 +3,7 @@ mod history;
 mod images;
 mod manifest;
 mod signature;
+pub mod swap;
 #[cfg(test)]
 mod tests;
 

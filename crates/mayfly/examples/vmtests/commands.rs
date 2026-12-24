@@ -36,6 +36,13 @@ pub fn run(home: &Path, key: &Path) -> Outcome<bool> {
 
     let second = program.run(&["up", "--lite"])?;
     expect(&mut tally, "a second session is refused", &second, 5);
+    let update = program.run(&["update", "--direct"])?;
+    expect(
+        &mut tally,
+        "an update during a session is refused",
+        &update,
+        5,
+    );
     let before = status_with_circuit(&program)?;
     check_status(&mut tally, &before);
     let probed = program.run(&["leaktest"])?;
@@ -224,7 +231,8 @@ fn status_with_circuit(program: &Program) -> Outcome<Value> {
     let deadline = Instant::now() + CIRCUIT_LIMIT;
     loop {
         let status = status(program)?;
-        if relays(&status) == 3 || Instant::now() > deadline {
+        let reported = relays(&status) == 3 && received(&status) > 0;
+        if reported || Instant::now() > deadline {
             return Ok(status);
         }
         thread::sleep(Duration::from_millis(200));
@@ -235,18 +243,30 @@ fn relays(status: &Value) -> usize {
     status["circuit"].as_array().map_or(0, Vec::len)
 }
 
+fn received(status: &Value) -> u64 {
+    status["traffic"]["received"].as_u64().unwrap_or(0)
+}
+
 fn check_status(tally: &mut Tally, status: &Value) {
     let relays = relays(status);
     let good = status["stage"] == "ready"
         && status["gateway"]["ready"] == true
         && status["desktop"]["ready"] == true
         && status["tor"]["percent"] == 100
-        && status["traffic"]["received"].as_u64() > Some(100_000)
+        && received(status) > 100_000
         && relays == 3;
     tally.check(
         "status shows a complete session",
         good,
-        &format!("{relays} relays, {}", status["memory_lock"]),
+        &format!(
+            "{relays} relays, {} bytes received, stage {}, gateway ready {}, desktop ready {}, Tor {}%, {}",
+            received(status),
+            status["stage"],
+            status["gateway"]["ready"],
+            status["desktop"]["ready"],
+            status["tor"]["percent"],
+            status["memory_lock"]
+        ),
     );
 }
 

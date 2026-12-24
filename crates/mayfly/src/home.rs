@@ -59,6 +59,18 @@ impl Home {
         self.root.join("images")
     }
 
+    pub fn incoming(&self) -> PathBuf {
+        self.root.join("images.new")
+    }
+
+    pub fn previous(&self) -> PathBuf {
+        self.root.join("images.old")
+    }
+
+    pub fn incoming_program(&self) -> PathBuf {
+        self.root.join("mayfly.new")
+    }
+
     pub fn history(&self) -> PathBuf {
         self.root.join("history")
     }
@@ -69,6 +81,18 @@ impl Home {
 
     pub fn receipt(&self) -> PathBuf {
         self.root.join("receipt")
+    }
+
+    pub fn installed(&self) -> io::Result<Vec<PathBuf>> {
+        match fs::read_to_string(self.receipt()) {
+            Ok(text) => Ok(text
+                .lines()
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+                .collect()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(error) => Err(error),
+        }
     }
 
     pub fn lock(&self) -> PathBuf {

@@ -6,7 +6,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::Shell;
 
 use crate::commands::{
-    Outcome, bridge, burn, doctor, export, leaktest, newid, status, uninstall, up, verify,
+    Outcome, bridge, burn, doctor, export, leaktest, newid, status, uninstall, up, update, verify,
 };
 use crate::exit::Exit;
 
@@ -95,6 +95,28 @@ enum Command {
         #[arg(long, help = "Accept images older than the newest accepted ones")]
         allow_older_release: bool,
     },
+    #[command(about = "Download the newest signed release through the gateway's Tor connection")]
+    Update {
+        #[arg(
+            long,
+            help = "Download without the Tor network. Needed once, when no images are installed"
+        )]
+        direct: bool,
+        #[arg(long, help = "Only show whether a newer release exists")]
+        check: bool,
+        #[arg(long, requires = "check", help = "Print as JSON")]
+        json: bool,
+        #[arg(
+            long,
+            value_enum,
+            value_name = "TYPE",
+            conflicts_with = "direct",
+            help = "Reach the Tor network through bridges, for this download only"
+        )]
+        bridge: Option<bridge::Choice>,
+        #[arg(long, help = "Run very slowly when hardware virtualization is missing")]
+        allow_emulation: bool,
+    },
     #[command(about = "Remove everything Mayfly created on this computer")]
     Uninstall {
         #[arg(long, short, help = "Do not ask first")]
@@ -152,6 +174,19 @@ fn dispatch(command: Command) -> Outcome {
             json,
             allow_older_release,
         } => verify::run(json, allow_older_release),
+        Command::Update {
+            direct,
+            check,
+            json,
+            bridge,
+            allow_emulation,
+        } => update::run(&update::Options {
+            direct,
+            check,
+            json,
+            bridge,
+            allow_emulation,
+        }),
         Command::Uninstall { yes, dry_run } => uninstall::run(yes, dry_run),
         Command::Completions { shell } => {
             clap_complete::generate(shell, &mut Cli::command(), "mayfly", &mut io::stdout());

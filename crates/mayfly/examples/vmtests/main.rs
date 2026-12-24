@@ -1,6 +1,7 @@
 mod capture;
 mod commands;
 mod control;
+mod courier;
 mod cycles;
 mod desktop;
 mod gateway;
@@ -16,7 +17,7 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: vmtests isolation <testkit> [--hold]\n       vmtests gateway <testkit> <images> <relay-list> [bridge]\n       vmtests desktop <images> <relay-list> <evidence> <memory-in-MiB>\n       vmtests shell <images> <evidence>\n       vmtests marker <home> <public-key> normal|burn|crash|killed\n       vmtests signatures <signed-images> <public-key> <architecture>\n       vmtests commands|crashes <home> <public-key>\n       vmtests cycles <count> <public-key> <home>...";
+const USAGE: &str = "usage: vmtests isolation <testkit> [--hold]\n       vmtests gateway <testkit> <images> <relay-list> [bridge]\n       vmtests desktop <images> <relay-list> <evidence> <memory-in-MiB>\n       vmtests shell <images> <evidence>\n       vmtests marker <home> <public-key> normal|burn|crash|killed\n       vmtests signatures <signed-images> <public-key> <architecture>\n       vmtests commands|crashes <home> <public-key>\n       vmtests cycles <count> <public-key> <home>...\n       vmtests courier <home> <public-key> <architecture> <https-address>...";
 
 fn main() -> ExitCode {
     let words: Vec<String> = env::args().skip(1).collect();
@@ -50,6 +51,14 @@ fn main() -> ExitCode {
             Ok(total) => cycles::run(total, &PathBuf::from(key), homes),
             Err(error) => Err(error.into()),
         },
+        ["courier", home, key, architecture, addresses @ ..] if !addresses.is_empty() => {
+            courier::run(
+                &PathBuf::from(home),
+                &PathBuf::from(key),
+                architecture,
+                addresses,
+            )
+        }
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

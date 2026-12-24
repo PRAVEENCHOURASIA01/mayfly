@@ -94,8 +94,8 @@ def suite(address):
     if text is None:
         raise SystemExit(f"FAIL  {address} does not exist")
     for paragraph in lzma.decompress(text).decode().split("\n\n"):
-        name = re.search(r"^Package: (.+)$", paragraph, re.M)
-        version = re.search(r"^Version: (.+)$", paragraph, re.M)
+        name = re.search(r"^Package: ([a-z0-9][a-z0-9.+-]*)$", paragraph, re.M)
+        version = re.search(r"^Version: ([A-Za-z0-9.+:~-]+)$", paragraph, re.M)
         if name and version:
             yield name.group(1), version.group(1)
 

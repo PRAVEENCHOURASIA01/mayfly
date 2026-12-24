@@ -35,6 +35,8 @@ jobs:
     name: Programs
     needs: prepare
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
 
   images:
     name: Images
@@ -48,6 +50,8 @@ jobs:
     needs: [prepare, programs, images]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -61,11 +65,13 @@ jobs:
           pattern: images-*
           path: found
       - name: Name the files, then write manifests, component lists and checksums
+        id: sums
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           SERIAL: ${{ needs.prepare.outputs.serial }}
         run: |
           python3 -I scripts/gather_release.py found release "$VERSION" "$SERIAL"
+          echo "sums=$(sha256sum <release/SHA256SUMS | cut -d ' ' -f 1)" >>"$GITHUB_OUTPUT"
           {
             echo "## Mayfly $VERSION is waiting for approval"
             echo
@@ -105,7 +111,12 @@ jobs:
           name: release
           path: release
       - name: Check that the files are the ones that were shown
-        run: cd release && sha256sum --check --strict SHA256SUMS
+        env:
+          SUMS: ${{ needs.gather.outputs.sums }}
+        run: |
+          cd release
+          test "$(sha256sum <SHA256SUMS | cut -d ' ' -f 1)" = "$SUMS"
+          sha256sum --check --strict SHA256SUMS
       - name: Sign
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}

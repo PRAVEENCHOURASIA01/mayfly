@@ -43,6 +43,10 @@ jobs:
           gh auth setup-git
           branch="release/v$VERSION"
           if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::error::$VERSION is published, but $branch is not merged. Merge it, or no further update can be prepared"
+              exit 1
+            fi
             echo "$branch exists already and waits for the owner"
             exit 0
           fi

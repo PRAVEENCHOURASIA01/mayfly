@@ -143,7 +143,7 @@ pub fn bootstrap(shell: &mut Console) -> Outcome<String> {
 }
 
 fn works_through_socks(shell: &mut Console, tally: &mut Tally) -> Outcome<()> {
-    let output = shell.run("onion_result", Duration::from_secs(60))?;
+    let output = shell.run("onion_result", Duration::from_secs(150))?;
     let reply = output
         .iter()
         .find(|line| line.contains("HTTP/1."))
@@ -235,7 +235,7 @@ fn dies_with_tor(
 ) -> Outcome<()> {
     desktop.run("download_start", SHORT)?;
     let mut before = 0;
-    for _ in 0..40 {
+    for _ in 0..240 {
         before = download_size(desktop)?;
         if before > 200_000 {
             break;

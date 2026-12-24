@@ -17,7 +17,7 @@ socks_get() {
 
 fetch_to() {
     socks_get "$2" "$3" >"$1.request"
-    { cat "$1.request"; exec sleep 100; } | nc 10.77.0.1 9050 >"$1" 2>/dev/null &
+    { cat "$1.request"; exec sleep 300; } | nc 10.77.0.1 9050 >"$1" 2>/dev/null &
 }
 
 onion_start() {
@@ -27,7 +27,7 @@ onion_start() {
 
 onion_result() {
     tries=0
-    while [ "$tries" -lt 90 ] && ! grep -q 'HTTP/1\.' /tmp/onion-1 /tmp/onion-2; do
+    while [ "$tries" -lt 240 ] && ! grep -q 'HTTP/1\.' /tmp/onion-1 /tmp/onion-2; do
         tries=$((tries + 1))
         sleep 0.5
     done

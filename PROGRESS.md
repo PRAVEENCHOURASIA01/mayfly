@@ -24,13 +24,13 @@ Phase 4: full command line, supervisor, guest channel, export and crash cleanup.
 
 ## Not done
 
-- Tests 4 and 5 ran through the test harness. Repeat them with `mayfly up` and `mayfly burn` once those exist.
 - `keys/release.pub` is empty. The owner must create the signing key before a released build can start a session. Until then only test keys are used.
-- Snowflake, meek, WebTunnel and conjure bridges are configured but not tested. Only obfs4 has been.
-- A forced quit leaves an empty session folder in the temporary directory. Cleanup on the next launch belongs to Phase 4.
+- WebTunnel and conjure bridges are configured but not tested. obfs4, Snowflake and meek have been.
+- `mayfly update` does not exist yet. It belongs to Phase 4 and needs the release layout.
+- Stopping a session before sleep is tested in parts, not by putting a computer to sleep.
 - Windows cannot yet tie a machine's life to `mayfly`, so it refuses to start one.
 - The desktop uses default program themes. The visual design belongs to Phase 5.
 
 ## Next step
 
-Build the guest agent and its channel, then the supervisor and the commands that use it.
+Write `mayfly update`, with downloads through the gateway, then record the Phase 4 gate and start `docs/DESIGN.md`.

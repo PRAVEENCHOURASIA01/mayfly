@@ -104,3 +104,48 @@ mkosi's default list left out the CRC32C module that erofs needs with Debian's s
 ## 23. Two compression levels
 
 Released images use zstd level 15. `MAYFLY_QUICK_IMAGE=1` uses level 1, which cuts a local build from more than five minutes to under one. CI uses the quick level on each push. Image sizes are only reported from full builds.
+
+## 24. The guest channel
+
+Each machine has one virtio-serial port. A message is a version byte, a kind byte, a four-byte length and at most 32 KiB of data. Text from a guest may hold only printable ASCII, so it cannot send control codes to your terminal. The host accepts a fixed set of messages from each machine: for example, only the desktop may send a file, and only after the user asked for one. A machine that breaks a rule loses its channel, and the session shows an error.
+
+Waiting messages are limited to 256, so a flood from a guest slows that guest and does not fill the host's memory.
+
+## 25. One session per user
+
+A lock file in Mayfly's data folder allows one session at a time. The system releases the lock when the program ends for any reason, so a crash never blocks the next start. The session's folder is recorded before it is created. The next start uses that record to stop leftover machines and to remove the folder.
+
+## 26. Memory cannot be locked on macOS
+
+QEMU's own option needs `mlockall`, which macOS does not have. Two other ways were tried on macOS 27.3:
+
+| Attempt | Result |
+| --- | --- |
+| Lock a shared memory object, then give it to QEMU as `/dev/fd/N` | QEMU cannot open it: "Bad file descriptor" |
+| Put guest memory in a memory file system | Mounting one needs the administrator |
+
+Mayfly therefore shows `NOT LOCKED` on macOS, with the reason. macOS encrypts its swap. On Linux, Mayfly turns the option on when the user's limit allows it, and then reads `/proc/<pid>/status` before it shows `LOCKED`.
+
+## 27. The leak test marks its own packets
+
+The desktop has no default route, so a probe without one would prove nothing about the gateway. Probes carry the packet mark 77, which has a route through the gateway. Nothing else in the desktop can set that mark without administrator rights. A probe that could not be sent counts as unproved, never as passed. This computer also listens on a port of its own and counts what arrives.
+
+## 28. Guest agents have few rights
+
+The agents run as the user `mayfly`. The desktop's agent may read files, so that it can export one, and may send probe packets. The gateway's agent may only talk to the Tor software's control socket.
+
+## 29. Post-quantum recipients for exports
+
+`mayfly export --recipient` accepts age's `age1pq1` recipients, which `age-keygen` 1.3 and newer creates. The older `age1` kind is deprecated in the age library that Mayfly uses. A passphrase works with every version of age.
+
+## 30. Machines have their own process group
+
+Ctrl+C in a terminal reaches every program in the foreground group. If that included QEMU, the first press would kill the machines before the warning about unsaved work. The machines run in a separate group, and QEMU stops by itself when `mayfly` is gone.
+
+## 31. Names and certificates on the gateway
+
+Snowflake, meek, WebTunnel and conjure bridges must look up a web address and check its certificate. The gateway has the certificate list and a name server setting. The firewall still blocks every lookup unless such a bridge is in use, and then allows it only for the Tor software. Those lookups go to your normal name server, which can see the name of the web service that the bridge hides behind.
+
+## 32. One accepted advisory
+
+`cargo audit` fails on every warning, with one exception: [RUSTSEC-2026-0374](https://rustsec.org/advisories/RUSTSEC-2026-0374), which says that `basic-toml` is unmaintained. It is not a vulnerability report. The crate comes with the `age` library, where a macro uses it while Mayfly is compiled, to read a settings file that belongs to `age`. It is not part of the finished program. `scripts/check.sh` fails if that changes. Remove the exception when `age` stops using it.

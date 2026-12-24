@@ -17,15 +17,16 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 
 | # | macOS arm64, HVF | Linux x86_64, KVM in CI | Linux arm64 | Windows x86_64 |
 | --- | --- | --- | --- | --- |
-| 1 | Pass | Pass with a test desktop | Not run | Not run |
-| 2 | Pass | Pass with a test desktop | Not run | Not run |
-| 3 | Pass | Pass with a test desktop | Not run | Not run |
-| 4 | Pass with the test harness | Not run | Not run | Not run |
-| 5 | Pass with the test harness | Not run | Not run | Not run |
-| 6 | Pass | Not run | Not run | Not run |
-| 7, 8 | Not run | Not run | Not run | Not run |
+| 1 | Pass | Pass | Not run | Not run |
+| 2 | Pass | Pass | Not run | Not run |
+| 3 | Pass | Pass | Not run | Not run |
+| 4 | Pass | Pass with the test harness | Not run | Not run |
+| 5 | Pass | Pass with the test harness | Not run | Not run |
+| 6 | Pass | Pass | Not run | Not run |
+| 7 | Pass | Not run | Not run | Not run |
+| 8 | Not run | Not run | Not run | Not run |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md).
 
 ## Running them
 
@@ -34,4 +35,9 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | `scripts/gateway_test.sh` | 1 to 3 with a minimal desktop, directly and through obfs4 | About 60 s |
 | `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions | About 75 s |
 | `scripts/marker_test.sh` | 4 | About 30 s |
-| `scripts/signature_test.sh` | 5 | About 20 s |
+| `scripts/signature_test.sh` | 5, every signed file | About 20 s |
+| `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals and 50 cycles | About 110 s |
+| `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |
+| `scripts/bridge_test.sh` | Connects through each kind of built-in bridge | About 100 s |
+
+Build the program and the harness first with `cargo build --features mayfly-os/diagnostics --bin mayfly --example vmtests`. That feature adds test keys, consoles and packet capture. Released builds do not contain it.

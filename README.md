@@ -48,7 +48,22 @@ cd mayfly
 cargo run --release -- doctor
 ```
 
-`mayfly doctor` is the only command so far. It reports whether this computer can run a session.
+There are no published images yet, so `mayfly up` cannot start a session from a normal build. [TESTING.md](docs/TESTING.md) explains how to build and test everything.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `mayfly up [--lite] [--bridge obfs4]` | Starts a session and watches it |
+| `mayfly status` | Shows the running session |
+| `mayfly newid` | Rebuilds the desktop with new circuits |
+| `mayfly burn` | Kills the session at once |
+| `mayfly export <file>` | Copies one file out, encrypted with age |
+| `mayfly leaktest` | Looks for paths around the Tor network and shows the evidence |
+| `mayfly bridge` | Chooses how new sessions reach the Tor network |
+| `mayfly doctor` | Checks this computer |
+| `mayfly verify` | Checks the signature and hashes of the images |
+| `mayfly uninstall` | Removes everything Mayfly created |
 
 ## Security
 

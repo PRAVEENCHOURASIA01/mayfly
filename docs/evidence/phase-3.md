@@ -7,6 +7,8 @@ Run on 2026-12-24 on the development Mac (Apple M5, macOS 27.3, QEMU 11.2.0, HVF
 - Tests 4 and 5 used the test harness, because `mayfly up` does not exist yet. Phase 4 repeats them with the real command.
 - Test 5 used a throwaway key, created and deleted by the test.
 
+- The same tests passed on Linux x86_64 with KVM on GitHub's runners, in [run 51609395910](https://github.com/PRAVEENCHOURASIA01/mayfly/actions/runs/51609395910). The run also repeated tests 1 to 3 with the minimal desktop, directly and through obfs4.
+
 ## Tests 1, 2, 3 and 6
 
 ```text

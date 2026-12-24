@@ -66,7 +66,25 @@ A manifest lists the version, kernel command line, and the SHA-256 hash of each 
 
 ## Host and guest channel
 
-Each machine has one virtio-serial port to the host program. The protocol is versioned and length-limited, and it carries only Tor status, circuit information, health and approved file export.
+Each machine has one virtio-serial port to the host program. The protocol is versioned and length-limited, and it carries only Tor status, circuit information, health, isolation probes and approved file export. [Decision 24](DECISIONS.md#24-the-guest-channel) describes the format.
+
+## Supervisor
+
+`mayfly up` holds the session. One thread owns both machines and handles every event in order: guest messages, commands, sleep and exits.
+
+| Event | What happens |
+| --- | --- |
+| Isolation check finds an open path | The session ends |
+| Desktop window closes | The session ends |
+| Gateway stops | The session ends |
+| This computer goes to sleep | The session ends, unless `--keep-on-sleep` was given |
+| Ctrl+C | A warning about unsaved work. A second press within five seconds burns the session |
+| Terminal closes, or the program is told to stop | The session burns at once |
+| `mayfly` itself is killed | QEMU notices and stops. The next start removes the session's folder |
+
+`mayfly status`, `newid`, `leaktest`, `export` and `burn` talk to the supervisor through a Unix socket in the session's folder, which only the user can open. If the supervisor does not answer `burn` within two seconds, `burn` kills both machines itself.
+
+An exported file is encrypted with age in the `mayfly export` process before anything is written to this computer's disk.
 
 ## Status
 

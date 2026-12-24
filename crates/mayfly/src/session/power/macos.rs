@@ -5,7 +5,7 @@ use std::sync::mpsc::SyncSender;
 use std::thread;
 
 use super::stop_before_sleep;
-use crate::session::supervisor::Event;
+use crate::session::supervisor::{Event, Power};
 
 const CAN_SYSTEM_SLEEP: u32 = 0xe000_0270;
 const SYSTEM_WILL_SLEEP: u32 = 0xe000_0280;
@@ -53,7 +53,7 @@ pub fn watch(events: SyncSender<Event>) {
                 &mut notifier,
             );
             if kernel_port == 0 || port.is_null() {
-                eprintln!("mayfly: macOS refused to announce sleep in advance");
+                watch.events.send(Event::Power(Power::Unannounced)).ok();
                 return;
             }
             watch.kernel_port.store(kernel_port, Ordering::Release);

@@ -1,6 +1,10 @@
+mod console;
+mod narrator;
 mod plain;
 
 use std::thread;
+
+pub use console::theme::ThemeName;
 
 use super::signals::Signals;
 use super::{CommandError, Outcome, bridge, trusted_keys};
@@ -22,12 +26,25 @@ pub struct Options {
     pub allow_emulation: bool,
     pub allow_older_release: bool,
     pub keep_on_sleep: bool,
+    pub plain: bool,
+    pub no_anim: bool,
+    pub theme: Option<ThemeName>,
 }
 
 pub fn run(options: &Options) -> Outcome {
     let signals = Signals::listen()?;
-    let session = Session::start(plan(options)?)?;
-    let ending = plain::watch(session, &signals)?;
+    let plan = plan(options)?;
+    let home = plan.home.clone();
+    let session = Session::start(plan)?;
+    let ending = if options.plain || !console::is_possible() {
+        plain::watch(session, &signals)?
+    } else {
+        let look = console::Look {
+            theme: options.theme,
+            animate: !options.no_anim,
+        };
+        console::watch(session, &signals, &home, &look)?
+    };
     Ok(match ending {
         Ending::Burned | Ending::DesktopClosed | Ending::ComputerSlept => Exit::Success,
         Ending::LeakFound => Exit::LeakFound,

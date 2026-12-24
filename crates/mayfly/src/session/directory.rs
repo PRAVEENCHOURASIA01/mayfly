@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
+use crate::trouble;
 use crate::vm::Role;
 
 const PREFIX: &str = "mayfly-";
@@ -73,10 +74,10 @@ impl SessionDirectory {
 impl Drop for SessionDirectory {
     fn drop(&mut self) {
         if let Err(error) = fs::remove_dir_all(&self.path) {
-            eprintln!(
-                "mayfly: {} could not be removed: {error}",
+            trouble::report(format_args!(
+                "{} could not be removed: {error}",
                 self.path.display()
-            );
+            ));
         }
     }
 }

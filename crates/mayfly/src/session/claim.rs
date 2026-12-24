@@ -10,6 +10,7 @@ use thiserror::Error;
 use super::directory::is_session_folder;
 use crate::home::{Home, HomeError};
 use crate::release::swap;
+use crate::trouble;
 
 #[derive(Debug, Error)]
 pub enum ClaimError {
@@ -118,7 +119,7 @@ impl Claim {
 impl Drop for Claim {
     fn drop(&mut self) {
         if let Err(error) = self.forget() {
-            eprintln!("mayfly: {error}");
+            trouble::report(error);
         }
     }
 }

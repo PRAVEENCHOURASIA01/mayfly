@@ -11,6 +11,7 @@ use std::process::{Child, ChildStderr, Command, Stdio};
 use super::{Hypervisor, Machine, MachineSpec, Role, VmError};
 use crate::host::accelerator::Accelerator;
 use crate::host::{Arch, Host, System, dumps};
+use crate::trouble;
 
 pub use features::Features;
 
@@ -126,7 +127,7 @@ impl Machine for QemuMachine {
 impl Drop for QemuMachine {
     fn drop(&mut self) {
         if let Err(error) = self.kill() {
-            eprintln!("mayfly: {error}");
+            trouble::report(error);
         }
     }
 }

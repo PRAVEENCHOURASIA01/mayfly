@@ -66,4 +66,8 @@ group=""
 start cycles env MAYFLY_LANES=3 ./scripts/session_test.sh "$arch" "$images" cycles
 start_with_real_folders marker env MAYFLY_LANES=2 ./scripts/marker_test.sh "$arch" "$images"
 finish
+
+group=""
+start dashboard python3 -I ./scripts/console_test.py "$arch" "$images"
+finish
 exit "$failed"

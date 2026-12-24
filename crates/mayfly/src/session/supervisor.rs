@@ -73,6 +73,7 @@ pub enum Order {
 pub enum Power {
     Sleeping { ready: Sender<()> },
     Woke { asleep: Duration },
+    Unannounced,
 }
 
 #[derive(Clone, Debug)]
@@ -404,9 +405,19 @@ impl Supervisor {
         match power {
             Power::Sleeping { ready } => {
                 if !keep && let Err(error) = self.kill_machines() {
-                    eprintln!("mayfly: {error}");
+                    self.shared.change().notice(
+                        Level::Error,
+                        format!("The machines could not be stopped before sleep: {error}."),
+                    );
                 }
                 ready.send(()).ok();
+            }
+            Power::Unannounced => {
+                self.shared.change().notice(
+                    Level::Warning,
+                    "macOS does not announce sleep to Mayfly. A session can only be burned after the computer wakes.",
+                );
+                return None;
             }
             Power::Woke { asleep } => self.shared.change().notice(
                 Level::Warning,
@@ -565,11 +576,13 @@ impl Supervisor {
             None => (0, 0),
         };
         self.last_traffic = Some((now, received, sent));
-        self.shared.change().traffic = Traffic {
+        let mut state = self.shared.change();
+        state.traffic = Traffic {
             received,
             sent,
             received_per_second,
             sent_per_second,
+            reports: state.traffic.reports + 1,
         };
     }
 

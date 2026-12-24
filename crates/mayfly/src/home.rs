@@ -79,6 +79,10 @@ impl Home {
         self.root.join("bridge")
     }
 
+    pub fn theme(&self) -> PathBuf {
+        self.root.join("theme")
+    }
+
     pub fn receipt(&self) -> PathBuf {
         self.root.join("receipt")
     }

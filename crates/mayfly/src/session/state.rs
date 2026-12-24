@@ -56,6 +56,7 @@ pub struct Traffic {
     pub sent: u64,
     pub received_per_second: u64,
     pub sent_per_second: u64,
+    pub reports: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

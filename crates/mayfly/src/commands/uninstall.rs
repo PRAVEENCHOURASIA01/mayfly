@@ -17,6 +17,7 @@ pub fn run(yes: bool, dry_run: bool) -> Outcome {
         home.incoming_program(),
         home.history(),
         home.bridge(),
+        home.theme(),
         home.record(),
         home.receipt(),
         home.lock(),

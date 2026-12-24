@@ -46,6 +46,17 @@ enum Command {
             help = "Start images older than the newest this computer has accepted, this once"
         )]
         allow_older_release: bool,
+        #[arg(long, help = "Print plain lines instead of the dashboard")]
+        plain: bool,
+        #[arg(long, help = "Leave out the animation at the end")]
+        no_anim: bool,
+        #[arg(
+            long,
+            value_enum,
+            value_name = "NAME",
+            help = "Colors of the dashboard, for this session only"
+        )]
+        theme: Option<up::ThemeName>,
     },
     #[command(about = "Show the running session")]
     Status {
@@ -148,12 +159,18 @@ fn dispatch(command: Command) -> Outcome {
             keep_on_sleep,
             allow_emulation,
             allow_older_release,
+            plain,
+            no_anim,
+            theme,
         } => up::run(&up::Options {
             lite,
             bridge,
             allow_emulation,
             allow_older_release,
             keep_on_sleep,
+            plain,
+            no_anim,
+            theme,
         }),
         Command::Status { json } => status::run(json),
         Command::Newid { yes } => newid::run(yes),

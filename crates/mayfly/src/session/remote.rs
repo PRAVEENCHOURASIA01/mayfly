@@ -17,9 +17,10 @@ use super::claim::{self, ClaimError};
 use super::directory::remote_socket;
 use super::exports::ExportPart;
 use super::socket::{Listener, Stream};
-use super::state::{Isolation, Shared, State};
+use super::state::{Isolation, Level, Shared, State};
 use super::supervisor::{Event, Order};
 use crate::home::Home;
+use crate::trouble;
 
 const REQUEST_LIMIT: Duration = Duration::from_secs(5);
 const BURN_LIMIT: Duration = Duration::from_secs(2);
@@ -128,7 +129,10 @@ impl Server {
                     if let Err(error) = answer(stream, &shared, &events)
                         && !matches!(error, ChannelError::Closed | ChannelError::Io(_))
                     {
-                        eprintln!("mayfly: a request was refused: {error}");
+                        shared.change().notice(
+                            Level::Warning,
+                            format!("A request from another program was refused: {error}."),
+                        );
                     }
                 });
             }
@@ -146,10 +150,10 @@ impl Drop for Server {
         if let Err(error) = std::fs::remove_file(&self.path)
             && error.kind() != io::ErrorKind::NotFound
         {
-            eprintln!(
-                "mayfly: {} could not be removed: {error}",
+            trouble::report(format_args!(
+                "{} could not be removed: {error}",
                 self.path.display()
-            );
+            ));
         }
     }
 }

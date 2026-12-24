@@ -8,6 +8,8 @@ pub use std::os::unix::net::{UnixListener as Listener, UnixStream as Stream};
 #[cfg(windows)]
 pub use uds_windows::{UnixListener as Listener, UnixStream as Stream};
 
+use crate::trouble;
+
 const PAUSE: Duration = Duration::from_millis(2);
 
 #[derive(Debug)]
@@ -50,10 +52,10 @@ impl Drop for OnePeer {
         if let Err(error) = std::fs::remove_file(&self.path)
             && error.kind() != io::ErrorKind::NotFound
         {
-            eprintln!(
-                "mayfly: {} could not be removed: {error}",
+            trouble::report(format_args!(
+                "{} could not be removed: {error}",
                 self.path.display()
-            );
+            ));
         }
     }
 }

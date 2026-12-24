@@ -109,6 +109,8 @@ jobs:
             suite: files
           - tests: 7, commands and crashes
             suite: sessions
+          - tests: the dashboard in a terminal
+            suite: dashboard
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -123,7 +125,7 @@ jobs:
       - name: Install QEMU and allow this user to use KVM and ping sockets
         run: |
           sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools tmux
           sudo chmod 666 /dev/kvm
           sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
       - name: Install the age program
@@ -157,6 +159,7 @@ jobs:
               ./scripts/update_test.sh x86-64 "$images" 2>&1 | tee out/evidence/updates.txt
               ;;
             sessions) ./scripts/session_test.sh x86-64 "$images" 2>&1 | tee out/evidence/sessions.txt ;;
+            dashboard) python3 -I ./scripts/console_test.py x86-64 "$images" 2>&1 | tee out/evidence/dashboard.txt ;;
           esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

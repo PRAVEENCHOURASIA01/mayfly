@@ -1,0 +1,51 @@
+name: Windows machines
+
+on:
+  push:
+    branches: [windows-machines]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MAYFLY_TOOLCHAIN: 1.100.1
+
+jobs:
+  whpx:
+    name: Program on WHPX
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: images-x86-64
+          path: out/images/x86-64
+          run-id: 51637718202
+          github-token: ${{ github.token }}
+      - name: Install QEMU and build the program at the same time
+        run: |
+          cargo build --locked --features mayfly-os/diagnostics --bin mayfly & build=$!
+          winget install --id SoftwareFreedomConservancy.QEMU --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity || choco install qemu --yes --no-progress
+          wait "$build"
+          "/c/Program Files/qemu/qemu-system-x86_64.exe" --version
+          "/c/Program Files/qemu/qemu-system-x86_64.exe" -accel help
+          "/c/Program Files/qemu/qemu-system-x86_64.exe" -help | grep -A4 -i "run-with\|-display"
+      - name: Prepare a signed test release
+        run: ./scripts/test_home.sh out/program x86-64 out/images/x86-64
+      - name: Run the program
+        run: python -I scripts/program_test.py x86-64 out/program

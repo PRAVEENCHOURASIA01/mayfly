@@ -2,6 +2,7 @@ mod arguments;
 mod features;
 mod lifetime;
 pub mod locking;
+mod secrets;
 
 use std::fmt;
 use std::io::Write;
@@ -57,10 +58,8 @@ impl Hypervisor for QemuBackend {
     fn start(&self, spec: &MachineSpec) -> Result<Box<dyn Machine>, VmError> {
         let role = spec.network.role();
         let arguments = arguments::build(self, spec)?;
-        let stdin = match spec.bridges {
-            Some(_) => Stdio::piped(),
-            None => Stdio::null(),
-        };
+        let failed = |source| VmError::Start { role, source };
+        let stdin = secrets::prepare(spec).map_err(failed)?;
         let mut command = Command::new(&self.binary);
         command
             .args(arguments)
@@ -69,16 +68,12 @@ impl Hypervisor for QemuBackend {
             .stderr(Stdio::piped());
         lifetime::separate(&mut command);
         if !self.features.exit_with_parent {
-            lifetime::tie(&mut command).map_err(|source| VmError::Start { role, source })?;
+            lifetime::tie(&mut command).map_err(failed)?;
         }
-        let child = command
-            .spawn()
-            .map_err(|source| VmError::Start { role, source })?;
+        let child = command.spawn().map_err(failed)?;
         let mut machine = QemuMachine { role, child };
         if let (Some(bridges), Some(mut input)) = (&spec.bridges, machine.child.stdin.take()) {
-            input
-                .write_all(bridges.as_bytes())
-                .map_err(|source| VmError::Start { role, source })?;
+            input.write_all(bridges.as_bytes()).map_err(failed)?;
         }
         Ok(Box::new(machine))
     }

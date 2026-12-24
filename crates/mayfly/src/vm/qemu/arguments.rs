@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::{Execution, QemuBackend};
+use super::{Execution, QemuBackend, secrets};
 use crate::host::accelerator::Accelerator;
 use crate::host::{Arch, System};
 use crate::vm::{MachineSpec, Network, Screen, VmError, Window};
@@ -61,7 +61,10 @@ pub fn build(backend: &QemuBackend, spec: &MachineSpec) -> Result<Vec<String>, V
     if spec.bridges.is_some() {
         arguments.option(
             "-fw_cfg",
-            "name=opt/io.systemd.credentials/mayfly.bridges,file=/dev/stdin",
+            format!(
+                "name=opt/io.systemd.credentials/mayfly.bridges,file={}",
+                text(&secrets::source(spec))?
+            ),
         );
     }
     network(&mut arguments, &spec.network)?;

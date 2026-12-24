@@ -15,6 +15,12 @@ pub fn forbid() -> io::Result<()> {
 
 #[cfg(windows)]
 pub fn forbid() -> io::Result<()> {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX, SetErrorMode,
+    };
+    unsafe {
+        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX)
+    };
     Ok(())
 }
 

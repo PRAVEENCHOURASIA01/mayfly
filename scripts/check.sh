@@ -71,6 +71,13 @@ start shell lint_shell
 start advisories cargo audit --deny warnings
 start build-time-only build_time_only
 start policy cargo deny --log-level error check
+if command -v zizmor >/dev/null 2>&1; then
+    start workflows zizmor --offline --no-progress --min-severity medium .github/workflows
+elif command -v uvx >/dev/null 2>&1; then
+    start workflows uvx --quiet zizmor@1.33.1 --offline --no-progress --min-severity medium .github/workflows
+else
+    echo "SKIP  workflows (zizmor is not installed)"
+fi
 start secrets gitleaks dir . --no-banner --redact --config .gitleaks.toml
 start history gitleaks git . --no-banner --redact --config .gitleaks.toml
 start comments python3 scripts/no_comments.py

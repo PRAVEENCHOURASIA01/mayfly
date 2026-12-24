@@ -4,13 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -36,7 +37,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b
         with:
-          tool: cargo-audit,cargo-deny
+          tool: cargo-audit,cargo-deny,zizmor
       - name: Install gitleaks
         env:
           VERSION: 8.30.1

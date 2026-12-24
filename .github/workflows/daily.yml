@@ -1,0 +1,67 @@
+name: Daily
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  look:
+    name: Look for new Tor Browser and Debian versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare the last release with what upstream offers
+        id: upstream
+        run: |
+          python3 -I scripts/upstream.py --apply | tee found.txt
+          sed -n 's/^VERSION /version=/p' found.txt >>"$GITHUB_OUTPUT"
+      - name: Build and test a release, and ask the owner to approve it
+        if: steps.upstream.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          gh auth setup-git
+          branch="release/v$VERSION"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            echo "$branch exists already and waits for the owner"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$branch"
+          git add Cargo.toml Cargo.lock fuzz/Cargo.lock images/versions CHANGELOG.md
+          git commit -m "chore(release): prepare $VERSION with upstream updates"
+          git push origin "$branch"
+          gh workflow run release.yml --ref "$branch"
+          {
+            echo "Upstream has published updates. A release with them is being built and tested on the branch \`$branch\`."
+            echo
+            echo '```text'
+            grep -v '^VERSION' found.txt
+            echo '```'
+            echo
+            echo "1. Read [the change](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch)."
+            echo "2. When every test has passed, [approve the release](https://github.com/$GITHUB_REPOSITORY/actions/workflows/release.yml). Nothing is signed or published before that."
+            echo "3. Merge the branch into \`main\`."
+          } >body.md
+          gh issue create --title "Mayfly $VERSION: upstream updates are waiting for your approval" --body-file body.md

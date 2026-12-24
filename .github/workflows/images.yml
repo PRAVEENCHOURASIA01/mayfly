@@ -95,11 +95,12 @@ jobs:
         with:
           name: images-x86-64
           path: out/images/x86-64
-      - name: Install QEMU and allow this user to use KVM
+      - name: Install QEMU and allow this user to use KVM and ping sockets
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
           sudo chmod 666 /dev/kvm
+          sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
       - name: Prepare the test system, harness, relay list and bridge list
         run: |
           jobs_failed=0

@@ -106,11 +106,12 @@ jobs:
       - name: Install the pinned toolchain
         run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal -c rustfmt,clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: Install QEMU and allow this user to use KVM
+      - name: Install QEMU and allow this user to use KVM and ping sockets
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
           sudo chmod 666 /dev/kvm
+          sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
       - name: Build the test system and the harness
         run: |
           ./scripts/build_testkit.sh amd64 &

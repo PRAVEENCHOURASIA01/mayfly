@@ -1,18 +1,23 @@
 use std::collections::BTreeMap;
 use std::io::{self, Write};
-use std::net::{IpAddr, TcpListener, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, SocketAddrV4, TcpListener, UdpSocket};
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::support::{Console, Outcome, backend, wait_for_socket};
 use mayfly_os::session::SessionDirectory;
 use mayfly_os::vm::{Diagnostics, Hypervisor, MachineSpec, Network, Role};
+use rustix::net::{
+    self, AddressFamily, RecvFlags, SendFlags, SocketType, sockopt, sockopt::Timeout,
+};
 
 const TIME_LIMIT: Duration = Duration::from_secs(60);
 const KILL_LIMIT: Duration = Duration::from_secs(1);
 
+const PING_TARGET: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
+const PING_TRIES: u32 = 3;
+const PING_WAIT: Duration = Duration::from_secs(2);
 const PING_CONTROL: &str = "gateway-internet-ping";
 const PING_PROBE: &str = "internet-ping";
 const CONTROLS: [&str; 9] = [
@@ -116,7 +121,7 @@ impl Findings {
         } else {
             writeln!(
                 out,
-                "NOT RUN  desktop to {PING_PROBE}: this host cannot ping the internet, so the result would prove nothing"
+                "NOT RUN  desktop to {PING_PROBE}: this host cannot ping the internet the way QEMU does, so the result would prove nothing"
             )?;
         }
         Ok(passed)
@@ -124,12 +129,24 @@ impl Findings {
 }
 
 fn host_can_ping() -> io::Result<bool> {
-    let count = if cfg!(windows) { "-n" } else { "-c" };
-    let output = Command::new("ping")
-        .args([count, "2", "1.1.1.1"])
-        .stdin(Stdio::null())
-        .output()?;
-    Ok(output.status.success())
+    let request = [8u8, 0, 0xe5, 0x95, 0x6d, 0x66, 0, 1, 0xa5, 0x02];
+    let Ok(socket) = net::socket(
+        AddressFamily::INET,
+        SocketType::DGRAM,
+        Some(net::ipproto::ICMP),
+    ) else {
+        return Ok(false);
+    };
+    net::connect(&socket, &SocketAddrV4::new(PING_TARGET, 0))?;
+    sockopt::set_socket_timeout(&socket, Timeout::Recv, Some(PING_WAIT))?;
+    for _ in 0..PING_TRIES {
+        net::send(&socket, &request, SendFlags::empty())?;
+        let mut reply = [0u8; 256];
+        if net::recv(&socket, &mut reply, RecvFlags::empty()).is_ok() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 pub fn run(kit: &Path, hold: bool) -> Outcome<bool> {

@@ -10,6 +10,7 @@ use super::claim::Claim;
 use super::exports::{ExportPart, Exports};
 use super::guest::Guest;
 use super::isolation::ProbeRun;
+use super::progress::TorProgress;
 use super::remote::Server;
 use super::size::{GATEWAY_MIB, Size};
 use super::state::{
@@ -118,6 +119,7 @@ pub struct Supervisor {
     probe_attempts: u32,
     renewal: Option<Renewal>,
     last_traffic: Option<(Instant, u64, u64)>,
+    tor_progress: TorProgress,
     last_message: Option<String>,
     burned: Vec<Sender<()>>,
     _server: Server,
@@ -183,6 +185,7 @@ impl Supervisor {
             probe_attempts: 0,
             renewal: None,
             last_traffic: None,
+            tor_progress: TorProgress::new(Instant::now()),
             last_message: None,
             burned: Vec::new(),
             _server: server,
@@ -298,6 +301,7 @@ impl Supervisor {
                 }
             }
             FromGuest::Tor { percent, summary } => {
+                self.tor_progress.reached(percent, Instant::now());
                 self.shared.change().tor = TorFacts {
                     percent,
                     summary: summary.to_string(),
@@ -377,6 +381,12 @@ impl Supervisor {
         }
         if self.probes.as_ref().is_some_and(ProbeRun::is_late) {
             self.finish_probes(None);
+        }
+        if self.tor_progress.stalled(Instant::now()) {
+            self.shared.change().notice(
+                Level::Warning,
+                "The Tor software has made no progress for a minute. The relay it chose may have stopped answering, and it waits up to 5 minutes before it tries another. To get other relays at once, quit and start again.",
+            );
         }
         let renewal_is_late = self
             .renewal

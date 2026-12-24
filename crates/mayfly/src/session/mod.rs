@@ -6,6 +6,7 @@ mod exports;
 mod guest;
 mod isolation;
 mod power;
+mod progress;
 pub mod remote;
 pub mod size;
 mod socket;

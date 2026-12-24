@@ -1,3 +1,4 @@
+import faulthandler
 import json
 import os
 import re
@@ -5,6 +6,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -15,6 +17,8 @@ ARCH = sys.argv[1]
 HOME = Path(sys.argv[2]).resolve()
 KEY = ROOT / "out" / "test-key.pub"
 READY_LIMIT = 240
+WHOLE_LIMIT = 900
+HELPER_LIMIT = 60
 ENV = {**os.environ, "MAYFLY_HOME": str(HOME), "MAYFLY_TEST_KEYS": str(KEY), "MAYFLY_TEST_HIDDEN": "1"}
 WITH_WINDOW = {key: value for key, value in ENV.items() if key != "MAYFLY_TEST_HIDDEN" or sys.platform == "darwin"}
 MACHINE = "qemu-system-x86_64" if ARCH == "x86-64" else "qemu-system-aarch64"
@@ -29,8 +33,31 @@ def check(what, good, detail=""):
 
 
 def mayfly(*words, limit=120):
-    answer = subprocess.run([BINARY, *words], env=ENV, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit)
-    return answer.returncode, (answer.stdout + answer.stderr).strip()
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as log:
+        process = subprocess.Popen([BINARY, *words], env=ENV, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            code = process.wait(limit)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            code = None
+        log.seek(0)
+        text = log.read().strip()
+    return code, text if code is not None else f"{text}\nmayfly {' '.join(words)} did not end within {limit} s".strip()
+
+
+def helper(*command):
+    return subprocess.run(command, capture_output=True, text=True, timeout=HELPER_LIMIT).stdout
+
+
+def give_up():
+    print(f"FAIL  the test ends within {WHOLE_LIMIT} s: it is stuck here", flush=True)
+    faulthandler.dump_traceback(file=sys.stdout, all_threads=True)
+    if os.name == "nt":
+        script = "Get-CimInstance Win32_Process | Where-Object Name -match 'mayfly|qemu|curl|powershell|tasklist' | Format-List Name,ProcessId,ParentProcessId,CreationDate,ThreadCount,CommandLine"
+        print(helper("powershell", "-NoProfile", "-Command", script), flush=True)
+    else:
+        print(helper("ps", "-Ao", "pid,ppid,stat,etime,command"), flush=True)
+    os._exit(1)
 
 
 def last(text):
@@ -44,10 +71,9 @@ def status():
 
 def processes(name):
     if os.name == "nt":
-        command = ["tasklist", "/FI", f"IMAGENAME eq {name}.exe", "/FO", "CSV", "/NH"]
-        rows = subprocess.run(command, capture_output=True, text=True).stdout.splitlines()
+        rows = helper("tasklist", "/FI", f"IMAGENAME eq {name}.exe", "/FO", "CSV", "/NH").splitlines()
         return [row.split('","')[1] for row in rows if name in row]
-    return subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout.split()
+    return helper("pgrep", "-x", name).split()
 
 
 def machines():
@@ -57,12 +83,11 @@ def machines():
 def open_ports(owners):
     if os.name == "nt":
         script = "@(Get-NetTCPConnection -State Listen; Get-NetUDPEndpoint) | ForEach-Object { '{0} {1}' -f $_.OwningProcess, $_.LocalPort }"
-        rows = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout
+        rows = helper("powershell", "-NoProfile", "-Command", script)
         return [row for row in rows.splitlines() if row.split(" ")[0] in owners]
     if sys.platform == "darwin":
-        command = ["lsof", "-nP", "-a", "-p", ",".join(owners), "-iTCP", "-sTCP:LISTEN"]
-        return subprocess.run(command, capture_output=True, text=True).stdout.splitlines()[1:]
-    rows = subprocess.run(["ss", "-Hlntup"], capture_output=True, text=True).stdout
+        return helper("lsof", "-nP", "-a", "-p", ",".join(owners), "-iTCP", "-sTCP:LISTEN").splitlines()[1:]
+    rows = helper("ss", "-Hlntup")
     return [row for row in rows.splitlines() if set(re.findall(r"pid=(\d+)", row)) & set(owners)]
 
 
@@ -138,6 +163,9 @@ def forced_quit():
 
 
 def main():
+    watch = threading.Timer(WHOLE_LIMIT, give_up)
+    watch.daemon = True
+    watch.start()
     code, text = mayfly("doctor")
     print(text, flush=True)
     check("doctor finds what a session needs", code in (0, 3), f"exit {code}")

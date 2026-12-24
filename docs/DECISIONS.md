@@ -243,3 +243,7 @@ The dashboard uses box, block and Braille characters. B612 Mono has none of them
 ## 49. A stalled start is explained, not hidden
 
 The Tor software waits 5 minutes before it gives up on a relay that stops answering during the first download, and allows a shorter time only on test networks. One session in the performance measurements met this and needed 5 minutes and 17 seconds. Mayfly does not choose other relays by itself, because someone who can block connections could use that to steer the choice. After a minute without progress it says what is happening and how to get other relays.
+
+## 50. TypeScript stays below version 7 for now
+
+`@astrojs/check` 0.9.12, the newest version, accepts TypeScript 5 and 6 only. Dependabot skips TypeScript 7 until Astro's checker supports it. TypeScript is used only to check the site's code and is not part of the published pages.

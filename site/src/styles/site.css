@@ -2,25 +2,39 @@
   font-family: "B612";
   src: url("@fontsource/b612/files/b612-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
   font-family: "B612";
   src: url("@fontsource/b612/files/b612-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
   font-family: "B612 Mono";
   src: url("@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
   font-family: "B612 Mono";
+  src: url("@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: optional;
+}
+
+@font-face {
+  font-family: "B612 Mono Screen";
+  src: url("@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "B612 Mono Screen";
   src: url("@fontsource/b612-mono/files/b612-mono-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
@@ -44,7 +58,8 @@
   --wing: #8fe3d0;
   --warn: #ffd23f;
   --sans: "B612", "Verdana", sans-serif;
-  --mono: "B612 Mono", "Mayfly Cells", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
+  --mono: "B612 Mono", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
+  --screen: "B612 Mono Screen", "Mayfly Cells", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
   --page: 70rem;
   --measure: 40rem;
   --gap: clamp(1.25rem, 4vw, 2.5rem);
@@ -351,6 +366,7 @@ section {
 }
 
 .terminal pre {
+  font-family: var(--screen);
   margin: 0;
   padding: 1rem;
   background: var(--ground);
@@ -528,6 +544,12 @@ section {
 
 .machines .cable i {
   position: absolute;
+  inset: 0;
+}
+
+.machines .cable i::before {
+  content: "";
+  position: absolute;
   top: calc(50% - 0.2rem);
   left: 50%;
   width: 0.45rem;
@@ -537,23 +559,29 @@ section {
 
 @media (prefers-reduced-motion: no-preference) {
   .machines .cable i {
-    left: 0;
     animation: carry 3.2s linear infinite;
+  }
+
+  .machines .cable i::before {
+    left: 0;
   }
 
   .machines .cable i + i {
     animation-delay: -1.6s;
     animation-direction: reverse;
+  }
+
+  .machines .cable i + i::before {
     background: var(--wing);
   }
 
   @keyframes carry {
     from {
-      left: -10%;
+      transform: translateX(-10%);
     }
 
     to {
-      left: 110%;
+      transform: translateX(110%);
     }
   }
 }
@@ -665,18 +693,27 @@ th {
   }
 
   .machines .cable i {
+    animation-name: fall;
+  }
+
+  .machines .cable i::before {
     left: calc(1.5rem - 0.2rem);
     top: 50%;
-    animation-name: fall;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .machines .cable i::before {
+      top: 0;
+    }
   }
 
   @keyframes fall {
     from {
-      top: -10%;
+      transform: translateY(-10%);
     }
 
     to {
-      top: 110%;
+      transform: translateY(110%);
     }
   }
 }

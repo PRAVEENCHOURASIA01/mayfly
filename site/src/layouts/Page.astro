@@ -1,4 +1,7 @@
 ---
+import regular from "@fontsource/b612/files/b612-latin-400-normal.woff2?url";
+import bold from "@fontsource/b612/files/b612-latin-700-normal.woff2?url";
+import mono from "@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2?url";
 import "../styles/site.css";
 import { PAGES, REPOSITORY, local } from "../links";
 
@@ -32,6 +35,7 @@ const policy = [
     <meta name="theme-color" content="#14101c" />
     {path === null ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(local(path), Astro.site)} />}
     <link rel="icon" type="image/png" href={local("icon.png")} />
+    {[regular, bold, mono].map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
   </head>
   <body>
     <a class="skip" href="#content">Skip to the content</a>

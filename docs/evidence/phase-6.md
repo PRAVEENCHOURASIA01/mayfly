@@ -76,6 +76,17 @@ PASS  the next start cleans up: WARNING: The last session did not end cleanly. I
 PASS  no machine is left
 ```
 
+## Added by the self-review
+
+From [a later run](https://github.com/PRAVEENCHOURASIA01/mayfly/actions/runs/51650483501):
+
+```text
+Linux    PASS  the installer refuses to go back to an older signed release: exit 1, install.sh: the release on offer (1) is older than one this computer has used (2). Nothing was installed
+Windows  PASS  the installer refuses to go back to an older signed release: exit 1, install.ps1: the release on offer (1) is older than one this computer has used (2). Nothing was installed
+Linux    PASS  burn is as fast while the desktop floods the channel: exit 0, Burned. Both machines stopped in 40 ms., machines gone 15 ms later
+Linux    PASS  a desktop that speaks for the gateway is called compromised: exit 0, Burned. Both machines stopped in 38 ms., machines gone 14 ms later
+```
+
 ## Test 8 on macOS arm64
 
 The same script passes on the development Mac in 31 seconds, with Homebrew's QEMU. That QEMU carries Apple's Hypervisor entitlement, and Gatekeeper stays on.
@@ -89,7 +100,7 @@ The same script passes on the development Mac in 31 seconds, with Homebrew's QEM
 | The desktop's screen changed with the size of its window, which made two people's desktops different | The desktop always uses 1440 by 900 |
 | The Windows installer refused correct signatures, because PowerShell added a byte order mark | `ssh-keygen` reads the manifest from the file itself |
 | Removing Mayfly on Windows changed the end of the user's PATH | The PATH is put back exactly |
-| The first window on a fresh Linux machine took more than 5 seconds to open in one run, and 2.7 seconds in the next | The limit is one minute. A machine that has died is still noticed at once |
+| The first window on a fresh Linux machine took more than 5 seconds to open in one run, and 2.7 and 5.4 seconds in the next two | The limit is one minute. A machine that has died is still noticed at once |
 
 ## Not run
 

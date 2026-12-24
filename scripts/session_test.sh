@@ -11,9 +11,9 @@ work="$root/out/sessions"
 key="$root/out/test-key"
 
 case "$what" in
-    all | commands | crashes | cycles) ;;
+    all | programs | commands | crashes | cycles) ;;
     *)
-        echo "usage: session_test.sh [arch] [images] [all|commands|crashes|cycles]" >&2
+        echo "usage: session_test.sh [arch] [images] [all|programs|commands|crashes|cycles]" >&2
         exit 2
         ;;
 esac
@@ -41,11 +41,11 @@ report() {
     test "$2" = 0 || failed=1
 }
 
-if [ "$what" = all ] || [ "$what" = commands ]; then
+if [ "$what" = all ] || [ "$what" = programs ] || [ "$what" = commands ]; then
     "$harness" commands "$work/lane-1" "$key.pub" >"$work/commands.txt" 2>&1 &
     commands=$!
 fi
-if [ "$what" = all ] || [ "$what" = crashes ]; then
+if [ "$what" = all ] || [ "$what" = programs ] || [ "$what" = crashes ]; then
     "$harness" crashes "$work/lane-2" "$key.pub" >"$work/crashes.txt" 2>&1 &
     crashes=$!
 fi
@@ -60,6 +60,7 @@ if [ -n "${crashes:-}" ]; then
     report crashes "$status"
 fi
 if [ "$what" = all ] || [ "$what" = cycles ]; then
+    test "$what" = cycles || "$root/scripts/test_home.sh" "$work/lane-1" "$arch" "$images"
     status=0
     set --
     for home in $homes; do

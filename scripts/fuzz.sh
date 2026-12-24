@@ -13,11 +13,12 @@ if command -v rustup >/dev/null 2>&1; then
     PATH="$(dirname -- "$(rustup which --toolchain "$toolchain" rustc)"):$PATH"
     export PATH
 fi
-cargo fuzz build
+platform=$(rustc -vV | sed -n 's/^host: //p')
+cargo fuzz build --target "$platform"
 
 running=""
 for target in $targets; do
-    cargo fuzz run "$target" -- "-max_total_time=$seconds" -max_len=70000 -rss_limit_mb=1024 -timeout=5 -print_final_stats=1 >"$logs/$target.txt" 2>&1 &
+    cargo fuzz run --target "$platform" "$target" -- "-max_total_time=$seconds" -max_len=70000 -rss_limit_mb=1024 -timeout=5 -print_final_stats=1 >"$logs/$target.txt" 2>&1 &
     running="$running $target:$!"
 done
 failed=0

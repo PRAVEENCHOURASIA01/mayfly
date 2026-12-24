@@ -154,6 +154,7 @@ jobs:
             files)
               ./scripts/signature_test.sh x86-64 "$images" 2>&1 | tee out/evidence/signatures.txt
               ./scripts/marker_test.sh x86-64 "$images" 2>&1 | tee out/evidence/marker.txt
+              ./scripts/update_test.sh x86-64 "$images" 2>&1 | tee out/evidence/updates.txt
               ;;
             sessions) ./scripts/session_test.sh x86-64 "$images" 2>&1 | tee out/evidence/sessions.txt ;;
           esac

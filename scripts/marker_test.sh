@@ -11,7 +11,18 @@ ways="normal burn crash killed"
 
 cd "$root" || exit 1
 mkdir -p "$logs"
-trap 'rm -rf "$logs"/home-*' EXIT
+clean() {
+    for record in "$logs"/home-*/session.json; do
+        test -f "$record" || continue
+        folder=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["folder"])' "$record")
+        case "$folder" in
+            */mayfly-[0-9a-f]*) rm -rf "$folder" ;;
+        esac
+    done
+    rm -rf "$logs"/home-*
+}
+
+trap clean EXIT
 test -f "$key" || ssh-keygen -q -t ed25519 -N '' -C throwaway-test-key -f "$key"
 
 session() {

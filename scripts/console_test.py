@@ -36,6 +36,14 @@ def size(amount):
     return f"{amount:.1f} {unit}"
 
 
+def alive(process):
+    try:
+        os.kill(process, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
 def words(screen):
     return " ".join(re.sub("[│┌┐└┘─]", " ", screen).split())
 
@@ -90,10 +98,10 @@ class Terminal:
         answer = subprocess.run([BINARY, "status", "--json"], env={**os.environ, **self.env}, capture_output=True, text=True)
         return json.loads(answer.stdout) if answer.returncode == 0 else None
 
-    def wait(self, wanted, limit):
+    def wait(self, wanted, limit, *part):
         deadline = time.monotonic() + limit
         while time.monotonic() < deadline:
-            screen = self.screen()
+            screen = self.screen(*part)
             if wanted(screen):
                 return screen
             time.sleep(0.05)
@@ -103,8 +111,8 @@ class Terminal:
         deadline = time.monotonic() + limit
         while time.monotonic() < deadline:
             dead, code = self.tmux("display-message", "-p", "#{pane_dead} #{pane_dead_status}").rstrip("\n").split(" ")
-            if dead == "1":
-                return int(code or 255)
+            if dead == "1" and code:
+                return int(code)
             time.sleep(0.01)
         return None
 
@@ -163,8 +171,7 @@ def compare(terminal, checks, title):
     checks.check(f"{title} equals `mayfly status --json`", bool(seen) and not missing, f"{len(seen)} values" if not missing else f"missing {missing}\n{terminal.screen()}")
 
 
-def whole_life():
-    checks = Checks("dashboard")
+def whole_life(checks):
     terminal = Terminal("life", [])
     try:
         boot = terminal.wait(lambda s: "STARTING" in s and "Desktop: started" in s, 20)
@@ -207,15 +214,13 @@ def whole_life():
         code = terminal.ended(5)
         over = time.monotonic() - started
         checks.check("the machines die before the animation ends", gone < over and code == 0, f"machines gone after {gone * 1000:.0f} ms, program ended after {over * 1000:.0f} ms, exit {code}")
-        terminal.wait(lambda s: "Pane is dead" in s, 3)
-        checks.check("the last line stays in the terminal", "Both machines stopped in" in words(terminal.screen("-S", "-")))
+        terminal.wait(lambda s: "Both machines stopped in" in words(s), 3, "-S", "-")
+        checks.check("the last line stays in the terminal", True)
     finally:
         terminal.close()
-    return checks
 
 
-def quiet_life():
-    checks = Checks("--no-anim with NO_COLOR")
+def quiet_life(checks):
     terminal = Terminal("quiet", ["--no-anim"], {"NO_COLOR": "1"})
     try:
         terminal.wait(lambda s: "new identity" in s, READY_LIMIT)
@@ -240,27 +245,28 @@ def quiet_life():
         checks.check("a second one burns, without an animation", code == 0 and not machines() and took < 0.5, f"program ended after {took * 1000:.0f} ms")
     finally:
         terminal.close()
-    return checks
 
 
-def closed_window():
-    checks = Checks("closed window")
+def closed_window(checks):
     terminal = Terminal("closed", ["--theme", "dawn"])
     try:
         terminal.wait(lambda s: "Desktop: ready" in s and "dawn" in s, 60)
         machines = terminal.machines()
         running = len(machines())
+        program = int(terminal.tmux("display-message", "-p", "#{pane_pid}"))
         started = time.monotonic()
         terminal.tmux("kill-server")
         while machines() and time.monotonic() - started < 5:
             time.sleep(0.005)
         took = time.monotonic() - started
         checks.check("both machines die with it", running == 2 and not machines(), f"after {took * 1000:.0f} ms")
-        time.sleep(0.3)
+        while alive(program) and time.monotonic() - started < 5:
+            time.sleep(0.005)
+        took = time.monotonic() - started
+        checks.check("the program ends too", not alive(program), f"after {took * 1000:.0f} ms")
         checks.check("the session folder is gone", not (terminal.home / "session.json").exists())
     finally:
         terminal.close()
-    return checks
 
 
 def first_screen():
@@ -296,17 +302,18 @@ def first_screen():
     return checks
 
 
+PARTS = {"dashboard": whole_life, "--no-anim with NO_COLOR": quiet_life, "closed window": closed_window}
+
+
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
-    outcomes = [first_screen()]
+    outcomes = [first_screen(), *map(Checks, PARTS)]
     with ThreadPoolExecutor() as lanes:
-        for lane in [lanes.submit(part) for part in (whole_life, quiet_life, closed_window)]:
-            try:
-                outcomes.append(lane.result())
-            except (TimeoutError, OSError, KeyError, TypeError, subprocess.SubprocessError) as problem:
-                failed = Checks("test")
-                failed.check(type(problem).__name__, False, str(problem))
-                outcomes.append(failed)
+        running = [lanes.submit(PARTS[checks.name], checks) for checks in outcomes[1:]]
+    for checks, lane in zip(outcomes[1:], running):
+        problem = lane.exception()
+        if problem:
+            checks.check(type(problem).__name__, False, str(problem))
     for outcome in outcomes:
         print("\n".join(outcome.lines))
     raise SystemExit(any(outcome.failed for outcome in outcomes))

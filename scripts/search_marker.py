@@ -121,7 +121,8 @@ def main():
     print("PASS  control, the search finds a marker left on purpose, in two encodings")
     search = Search(markers)
     seen = set()
-    jobs = [(place, 0) for place in own_places(root)] + [(place, since) for place in shared_places()]
+    homes = [Path(name) for name in sys.argv[2:]]
+    jobs = [(place, 0) for place in homes + own_places(root)] + [(place, since) for place in shared_places()]
     for place, oldest in jobs:
         real = place.resolve()
         if not place.exists():

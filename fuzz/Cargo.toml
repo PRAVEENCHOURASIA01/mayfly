@@ -1,0 +1,36 @@
+[package]
+name = "mayfly-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+mayfly-channel = { path = "../crates/channel" }
+
+[[bin]]
+name = "from_guest"
+path = "fuzz_targets/from_guest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "to_guest"
+path = "fuzz_targets/to_guest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bridge_lines"
+path = "fuzz_targets/bridge_lines.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

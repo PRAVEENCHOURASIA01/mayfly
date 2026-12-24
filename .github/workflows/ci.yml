@@ -133,10 +133,31 @@ jobs:
             out/forced-quit.txt
           retention-days: 30
 
+  fuzz:
+    name: Fuzz the guest channel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MAYFLY_FUZZ_TOOLCHAIN: nightly-2026-08-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned nightly toolchain
+        run: rustup toolchain install "$MAYFLY_FUZZ_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: fuzz
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b
+        with:
+          tool: cargo-fuzz
+      - name: Fuzz every parser at the same time
+        run: ./scripts/fuzz.sh 60
+
   gate:
     name: CI gate
     if: always()
-    needs: [checks, host, isolation]
+    needs: [checks, host, isolation, fuzz]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

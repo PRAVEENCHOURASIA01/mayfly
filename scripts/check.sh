@@ -42,12 +42,23 @@ lint_shell() {
     git ls-files -co --exclude-standard '*.sh' '*.chroot' | xargs shellcheck
 }
 
+build_time_only() {
+    shipped=$(cargo tree --locked --workspace --target all -e normal,no-proc-macro --prefix none) || return 1
+    if printf '%s\n' "$shipped" | grep '^basic-toml '; then
+        echo "the accepted advisory covers build-time use only"
+        return 1
+    fi
+}
+
 start format cargo fmt --all --check
+start format-fuzz cargo fmt --manifest-path fuzz/Cargo.toml --check
+start advisories-fuzz cargo audit --deny warnings --file fuzz/Cargo.lock
 start lint cargo clippy --locked --workspace --all-targets -- -D warnings
 start lint-diagnostics lint_diagnostics
 start test native_test
 start shell lint_shell
 start advisories cargo audit --deny warnings
+start build-time-only build_time_only
 start policy cargo deny --log-level error check
 start secrets gitleaks dir . --no-banner --redact --config .gitleaks.toml
 start history gitleaks git . --no-banner --redact --config .gitleaks.toml

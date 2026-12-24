@@ -21,5 +21,6 @@ for name in gateway desktop; do
 done
 ssh-keygen -q -t ed25519 -N '' -C throwaway-test-key -f "$signed/key"
 python3 "$root/scripts/make_manifest.py" "$signed/release" "$arch" 2026122401 0.1.0-test
+rm -f "$signed/release/gateway.cmdline" "$signed/release/desktop.cmdline"
 "$root/scripts/sign_manifest.sh" "$signed/release/manifest.json" "$signed/key"
 "$root/target/debug/examples/vmtests" signatures "$signed/release" "$signed/key.pub" "$arch"

@@ -18,9 +18,20 @@ cp "$root/out/stage/arm64/browser.digest" "$root/out/images/arm64/"
 "$builder" push-stage arm64
 "$builder" run "test -d mkosi || git clone -q --branch $MKOSI_VERSION https://github.com/systemd/mkosi mkosi; test \"\$(git -C mkosi rev-parse HEAD)\" = $MKOSI_COMMIT"
 
+reach() {
+    for _ in 1 2 3; do
+        status=0
+        "$builder" "$@" || status=$?
+        test "$status" = 255 || return "$status"
+        echo "the connection to the builder was lost, trying again"
+        sleep 2
+    done
+    return 255
+}
+
 build() {
-    "$builder" run "cd mayfly && sudo env MAYFLY_QUICK_IMAGE=${MAYFLY_QUICK_IMAGE:-} MKOSI=/home/builder/mkosi/bin/mkosi PYTHONDONTWRITEBYTECODE=1 ./images/build.sh $1 arm64 && sudo chown -R builder: out/images/arm64"
-    "$builder" pull "mayfly/out/images/arm64/$1.*" "$root/out/images/arm64/"
+    reach run "cd mayfly && sudo env MAYFLY_QUICK_IMAGE=${MAYFLY_QUICK_IMAGE:-} MKOSI=/home/builder/mkosi/bin/mkosi PYTHONDONTWRITEBYTECODE=1 ./images/build.sh $1 arm64 && sudo chown -R builder: out/images/arm64"
+    reach pull "mayfly/out/images/arm64/$1.*" "$root/out/images/arm64/"
 }
 
 failed=0

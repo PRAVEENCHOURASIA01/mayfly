@@ -5,21 +5,19 @@ on:
     branches: [main]
     paths:
       - images/**
+      - crates/channel/**
       - crates/guest/**
       - testkit/**
-      - crates/mayfly/examples/**
-      - crates/mayfly/src/vm/**
-      - crates/mayfly/src/release/**
+      - crates/mayfly/**
       - scripts/**
       - .github/workflows/images.yml
   pull_request:
     paths:
       - images/**
+      - crates/channel/**
       - crates/guest/**
       - testkit/**
-      - crates/mayfly/examples/**
-      - crates/mayfly/src/vm/**
-      - crates/mayfly/src/release/**
+      - crates/mayfly/**
       - scripts/**
       - .github/workflows/images.yml
   workflow_dispatch:
@@ -95,10 +93,22 @@ jobs:
           retention-days: 3
 
   test:
-    name: Tests 1 to 6 on KVM
+    name: Tests ${{ matrix.tests }} on KVM
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tests: 1 to 3, minimal desktop
+            suite: gateway
+          - tests: 1, 2, 3 and 6
+            suite: desktop
+          - tests: 4 and 5
+            suite: files
+          - tests: 7, commands and crashes
+            suite: sessions
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -116,35 +126,44 @@ jobs:
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
           sudo chmod 666 /dev/kvm
           sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
+      - name: Install the age program
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/age@v1.4.0 filippo.io/age/cmd/age-keygen@v1.4.0
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: Prepare the test system, harness, relay list and bridge list
         run: |
           jobs_failed=0
           ./scripts/build_testkit.sh amd64 & kit=$!
           ./scripts/fetch_relays.sh & relays=$!
           ./scripts/fetch_bridges.sh & bridges=$!
-          cargo build --locked --features mayfly-os/diagnostics --example vmtests || jobs_failed=1
+          cargo build --locked --features mayfly-os/diagnostics --bin mayfly --example vmtests || jobs_failed=1
           wait "$kit" || jobs_failed=1
           wait "$relays" || jobs_failed=1
           wait "$bridges" || jobs_failed=1
           exit "$jobs_failed"
-      - name: Run tests 1 to 3 with a minimal desktop, directly and through bridges
-        run: ./scripts/gateway_test.sh x86-64 "$PWD/out/images/x86-64" "$PWD/out/testkit-amd64"
-      - name: Run tests 1, 2, 3 and 6 with two real sessions
-        if: always()
-        run: ./scripts/desktop_test.sh x86-64 "$PWD/out/images/x86-64"
-      - name: Run test 5
-        if: always()
-        run: ./scripts/signature_test.sh x86-64 "$PWD/out/images/x86-64" 2>&1 | tee out/signatures.txt
-      - name: Run test 4
-        if: always()
-        run: ./scripts/marker_test.sh x86-64 "$PWD/out/images/x86-64" 2>&1 | tee out/marker.txt
+      - name: Run the tests
+        env:
+          SUITE: ${{ matrix.suite }}
+          MAYFLY_LANES: 2
+        run: |
+          images="$PWD/out/images/x86-64"
+          mkdir -p out/evidence
+          case "$SUITE" in
+            gateway) ./scripts/gateway_test.sh x86-64 "$images" "$PWD/out/testkit-amd64" ;;
+            desktop) ./scripts/desktop_test.sh x86-64 "$images" ;;
+            files)
+              ./scripts/signature_test.sh x86-64 "$images" 2>&1 | tee out/evidence/signatures.txt
+              ./scripts/marker_test.sh x86-64 "$images" 2>&1 | tee out/evidence/marker.txt
+              ;;
+            sessions) ./scripts/session_test.sh x86-64 "$images" 2>&1 | tee out/evidence/sessions.txt ;;
+          esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: evidence-images-kvm
+          name: evidence-${{ matrix.suite }}-kvm
           path: |
             out/gateway-*.txt
             out/desktop-*/*
-            out/signatures.txt
-            out/marker.txt
+            out/evidence/*.txt
+          if-no-files-found: ignore
           retention-days: 30

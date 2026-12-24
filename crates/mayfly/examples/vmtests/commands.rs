@@ -18,6 +18,16 @@ const CIRCUIT_LIMIT: Duration = Duration::from_secs(20);
 const SHORT: Duration = Duration::from_secs(10);
 const BURN_TARGET: Duration = Duration::from_secs(1);
 const FILE_SIZE: u64 = 20_000_000;
+const FLOOD: &str = "import struct
+health = struct.pack('>BBI?QQQ', 1, 5, 25, True, 1, 2**64 - 1, 0)
+port = open('/dev/virtio-ports/mayfly', 'wb', buffering=0)
+while True:
+    port.write(health * 1000)";
+const FORGERY: &str = "import struct, time
+tor = struct.pack('>BBIBB', 1, 2, 6, 100, 4) + b'Done'
+port = open('/dev/virtio-ports/mayfly', 'wb', buffering=0)
+port.write(tor)
+time.sleep(60)";
 
 pub fn run(home: &Path, key: &Path) -> Outcome<bool> {
     let program = Program::new(home, key)?;
@@ -419,7 +429,39 @@ pub fn crashes(home: &Path, key: &Path) -> Outcome<bool> {
     let program = Program::new(home, key)?;
     let mut tally = Tally::default();
     type Act = fn(&Program, &mut Running) -> Outcome<()>;
-    let cases: [(&str, Act, Option<i32>, &str); 7] = [
+    let cases: [(&str, Act, Option<i32>, &str); 9] = [
+        (
+            "burn is as fast while the desktop floods the channel",
+            |program, session| {
+                attack(session, FLOOD)?;
+                let status = status(program)?;
+                let burned = program.run(&["burn"])?;
+                let desktop = &status["desktop"];
+                let heard = desktop["reporting"] == true && desktop["memory_used_mib"].is_null();
+                if heard && burned.code == Some(0) {
+                    Ok(())
+                } else {
+                    Err(format!("{}, status {status}", burned.summary()).into())
+                }
+            },
+            Some(0),
+            "Burned.",
+        ),
+        (
+            "a desktop that speaks for the gateway is called compromised",
+            |program, session| {
+                attack(session, FORGERY)?;
+                session.wait_for("broke the channel rules", SHORT)?;
+                let burned = program.run(&["burn"])?;
+                if burned.code == Some(0) {
+                    Ok(())
+                } else {
+                    Err(burned.summary().into())
+                }
+            },
+            Some(0),
+            "Treat it as compromised",
+        ),
         (
             "Ctrl+C once warns, twice burns",
             |_, session| {
@@ -483,7 +525,16 @@ pub fn crashes(home: &Path, key: &Path) -> Outcome<bool> {
         let folder = session.folder()?;
         let acted = act(&program, &mut session);
         let stopped = gone(&folder, SHORT)?;
-        let ended = session.finish(SHORT)?;
+        let ended = match session.finish(SHORT) {
+            Ok(ended) => ended,
+            Err(error) => {
+                let first = acted
+                    .err()
+                    .map_or(String::new(), |acted| format!("{acted}; "));
+                tally.check(label, false, &format!("{first}{error}"));
+                continue;
+            }
+        };
         let good = acted.is_ok()
             && stopped.is_some_and(|took| took < BURN_TARGET)
             && (code.is_none() || ended.code == code)
@@ -510,6 +561,19 @@ pub fn crashes(home: &Path, key: &Path) -> Outcome<bool> {
     expect(&mut tally, "burn works during the start", &burned, 0);
     session.finish(SHORT)?;
     Ok(tally.passed())
+}
+
+fn attack(session: &Running, script: &str) -> Outcome<()> {
+    let mut desktop = session.console(Role::Desktop)?;
+    desktop.install("/tmp/attack.py", script)?;
+    desktop.run("systemctl stop mayfly-agent", SHORT)?;
+    desktop.run("(python3 /tmp/attack.py >/tmp/attack.log 2>&1 &)", SHORT)?;
+    thread::sleep(Duration::from_secs(1));
+    let log = desktop.run("cat /tmp/attack.log", SHORT)?;
+    if log.iter().any(|line| line.contains("Error")) {
+        return Err(format!("the attack did not run: {log:?}").into());
+    }
+    Ok(())
 }
 
 fn kill(session: &Running, role: Role) -> Outcome<()> {

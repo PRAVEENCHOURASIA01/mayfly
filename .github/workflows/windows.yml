@@ -20,6 +20,31 @@ env:
   MAYFLY_TOOLCHAIN: 1.100.1
 
 jobs:
+  install:
+    name: Test 8 on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: images-x86-64
+          path: out/images/x86-64
+          run-id: 51637718202
+          github-token: ${{ github.token }}
+      - name: Build the program
+        run: cargo build --locked --features mayfly-os/diagnostics --bin mayfly
+      - name: Install, run, update and uninstall
+        run: python -I scripts/install_test.py x86-64 out/images/x86-64
   whpx:
     name: Program on WHPX
     runs-on: windows-2025

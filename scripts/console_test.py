@@ -81,7 +81,8 @@ class Terminal:
         self.tmux("set-option", "-g", "status", "off")
         self.tmux("set-option", "-g", "window-size", "manual")
         self.tmux("resize-window", "-x", "80", "-y", "24")
-        self.tmux("respawn-pane", "-k", shlex.join(command))
+        self.code = self.home / "exit-code"
+        self.tmux("respawn-pane", "-k", f"{shlex.join(command)}; echo $? >{shlex.quote(str(self.code))}")
 
     def tmux(self, *words):
         command = ["tmux", "-L", self.name, *words]
@@ -110,11 +111,15 @@ class Terminal:
     def ended(self, limit):
         deadline = time.monotonic() + limit
         while time.monotonic() < deadline:
-            dead, code = self.tmux("display-message", "-p", "#{pane_dead} #{pane_dead_status}").rstrip("\n").split(" ")
-            if dead == "1" and code:
-                return int(code)
-            time.sleep(0.01)
+            text = self.code.read_text() if self.code.exists() else ""
+            if text.endswith("\n"):
+                return int(text)
+            time.sleep(0.002)
         return None
+
+    def program(self):
+        shell = self.tmux("display-message", "-p", "#{pane_pid}").strip()
+        return int(subprocess.run(["pgrep", "-P", shell, "-x", "mayfly"], capture_output=True, text=True, check=True).stdout)
 
     def machines(self):
         record = self.home / "session.json"
@@ -253,7 +258,7 @@ def closed_window(checks):
         terminal.wait(lambda s: "Desktop: ready" in s and "dawn" in s, 60)
         machines = terminal.machines()
         running = len(machines())
-        program = int(terminal.tmux("display-message", "-p", "#{pane_pid}"))
+        program = terminal.program()
         started = time.monotonic()
         terminal.tmux("kill-server")
         while machines() and time.monotonic() - started < 5:

@@ -1,0 +1,109 @@
+#!/usr/bin/python3 -I
+import os
+import select
+import socket
+import struct
+import sys
+import time
+
+MANAGER = "zwlr_foreign_toplevel_manager_v1"
+DISPLAY, REGISTRY = 1, 2
+MAXIMIZED = 0
+APPEAR_LIMIT = 90
+SETTLE_LIMIT = 20
+
+
+class Desktop:
+    def __init__(self):
+        self.link = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)
+        self.link.connect(os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"]))
+        self.buffer = b""
+        self.newest = REGISTRY
+        self.manager = None
+        self.windows = {}
+        self.send(DISPLAY, 1, struct.pack("=I", REGISTRY))
+        self.settle()
+        self.settle()
+
+    def send(self, thing, request, body=b""):
+        self.link.sendall(struct.pack("=II", thing, (len(body) + 8) << 16 | request) + body)
+
+    def number(self):
+        self.newest += 1
+        return self.newest
+
+    def settle(self):
+        token = self.number()
+        self.send(DISPLAY, 0, struct.pack("=I", token))
+        while token not in [thing for thing, _, _ in self.events(APPEAR_LIMIT)]:
+            pass
+
+    def events(self, limit):
+        if not select.select([self.link], [], [], limit)[0]:
+            return []
+        block = self.link.recv(65536)
+        if not block:
+            raise SystemExit("keep-maximized: the desktop is gone")
+        self.buffer += block
+        found = []
+        while len(self.buffer) >= 8:
+            thing, head = struct.unpack_from("=II", self.buffer)
+            if len(self.buffer) < head >> 16:
+                break
+            event = (thing, head & 0xFFFF, self.buffer[8 : head >> 16])
+            self.buffer = self.buffer[head >> 16 :]
+            self.note(*event)
+            found.append(event)
+        return found
+
+    def note(self, thing, event, body):
+        if (thing, event) == (DISPLAY, 0):
+            raise SystemExit("keep-maximized: the desktop refused a request")
+        if (thing, event) == (REGISTRY, 0) and text(body[4:]) == MANAGER:
+            name = MANAGER.encode() + b"\0"
+            name += bytes(-len(name) % 4)
+            self.manager = self.number()
+            self.send(REGISTRY, 0, body[:4] + struct.pack("=I", len(MANAGER) + 1) + name + struct.pack("=II", 1, self.manager))
+        elif (thing, event) == (self.manager, 0):
+            self.windows[struct.unpack("=I", body)[0]] = {"program": "", "maximized": False, "filled": False}
+        elif thing in self.windows and event == 1:
+            self.windows[thing]["program"] = text(body)
+        elif thing in self.windows and event == 4:
+            states = struct.unpack(f"={len(body) // 4}I", body)[1:]
+            facts = self.windows[thing]
+            facts["maximized"] = MAXIMIZED in states
+            facts["filled"] |= facts["maximized"]
+
+
+def text(body):
+    length = struct.unpack_from("=I", body)[0]
+    return body[4 : 3 + length].decode(errors="replace")
+
+
+def watch(desktop, program):
+    earlier = set(desktop.windows)
+    deadline = time.monotonic() + APPEAR_LIMIT
+    seen = False
+    while (left := deadline - time.monotonic()) > 0:
+        desktop.events(left)
+        for window, facts in desktop.windows.items():
+            if window in earlier or facts["program"] != program:
+                continue
+            if not seen:
+                seen = True
+                deadline = time.monotonic() + SETTLE_LIMIT
+            if facts["filled"] and not facts["maximized"]:
+                desktop.send(window, 0)
+                desktop.settle()
+                return
+
+
+def main():
+    desktop = Desktop()
+    if os.fork() == 0:
+        os.setsid()
+        watch(desktop, sys.argv[1])
+
+
+if __name__ == "__main__":
+    main()

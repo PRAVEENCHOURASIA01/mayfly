@@ -82,16 +82,27 @@ def visit(browser, page):
             print("KIT retry", " ".join(str(problem).split())[:160])
 
 
+def sizes(browser, seconds):
+    seen = []
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        size = browser.ask("WebDriver:ExecuteScript", script=SCRIPT, args=[])["inner"]
+        if seen[-1:] != [size]:
+            seen.append(size)
+        time.sleep(0.05)
+    return seen
+
+
 def main():
     browser = Browser(60)
     browser.ask("WebDriver:NewSession")
     browser.ask("WebDriver:SetTimeouts", pageLoad=80000, script=30000)
     visit(browser, sys.argv[1])
+    if sys.argv[2:] == ["size"]:
+        print("KIT size", ">".join(sizes(browser, 2)))
+        return
     time.sleep(1)
     facts = browser.ask("WebDriver:ExecuteScript", script=SCRIPT, args=[])
-    if sys.argv[2:] == ["size"]:
-        print("KIT size", facts["inner"])
-        return
     print("KIT identity", json.dumps(facts, sort_keys=True))
     measures, fonts = browser.ask("WebDriver:ExecuteScript", script=FONTS, args=[])
     print("KIT fonts", ("hidden" if not fonts else "seen " + ", ".join(fonts)) if measures else "not measured")

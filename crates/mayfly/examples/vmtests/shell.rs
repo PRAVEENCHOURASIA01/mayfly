@@ -3,7 +3,7 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
-use crate::desktop::{BROWSER, fresh_starts};
+use crate::desktop::{BROWSER, fresh_starts, wait_for_desktop};
 use crate::pair::Pair;
 use crate::support::{Outcome, Tally};
 
@@ -23,6 +23,7 @@ pub fn run(images: &Path, evidence: &Path) -> Outcome<bool> {
                 println!("{}", pair.gateway_shell.run(command, LIMIT)?.join("\n"));
             }
             None if line == "sizes" => {
+                wait_for_desktop(&mut pair)?.ok_or("the desktop was never drawn")?;
                 pair.desktop_shell.install("/tmp/browser.py", BROWSER)?;
                 fresh_starts(&mut pair, &mut Tally::default())?;
             }

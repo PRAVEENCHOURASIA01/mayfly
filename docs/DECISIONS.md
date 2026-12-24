@@ -176,7 +176,11 @@ One signature covers the images and the `mayfly` program for each platform. `may
 
 ## 36. Tor Browser always opens maximized
 
-On its first start, Tor Browser gave web pages 1400x600 in some test runs and 1400x700 in others. Both are rounded sizes, but they differ. A window rule now maximizes it, and `open-browser` repeats that until the window manager confirms it. The web page in both test sessions then saw 1400x700. The browser itself is unchanged. The test starts it eight times from an empty profile, half of them on a busy machine.
+On its first start, Tor Browser gave web pages 1400x600 in some test runs and 1400x700 in others. Both are rounded sizes, but they differ. A window rule maximizes the browser when it opens. On an empty profile, Tor Browser then asks once to be made smaller, 0.2 to 0.9 seconds later, because it rounds its own window. The browser itself is unchanged.
+
+The first answer to that was a loop in `open-browser` that repeated the maximizing with `wlrctl`. It had two faults. `wlrctl` 0.2.2 reports every window as not maximized, so the loop never ended and undid any other size the user chose. And on a busy computer the correction came late: one start in about 130 still showed 1400x652 a second after the page had opened.
+
+`keep-maximized` replaces the loop. It listens to the window manager itself, undoes that one request within about 20 milliseconds, before a page is shown, and ends. It ends by itself after 20 seconds if the browser asks for nothing. The test starts Tor Browser eight times from an empty profile, half of them on a busy machine, reads the size for 2 seconds each time, and checks that no helper is left.
 
 ## 37. The dashboard reads the same state as `mayfly status`
 

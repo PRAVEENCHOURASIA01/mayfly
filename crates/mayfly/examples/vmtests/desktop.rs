@@ -113,7 +113,7 @@ fn window_can_change(tally: &mut Tally) -> Outcome<()> {
     Ok(())
 }
 
-fn wait_for_desktop(pair: &mut Pair) -> Outcome<Option<Duration>> {
+pub fn wait_for_desktop(pair: &mut Pair) -> Outcome<Option<Duration>> {
     let deadline = Instant::now() + Duration::from_secs(40);
     while Instant::now() < deadline {
         let output = pair.desktop_shell.run("pgrep -x waybar", SHORT)?;
@@ -239,9 +239,22 @@ pub fn fresh_starts(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
     }
     let first = sizes.first().cloned().unwrap_or_default();
     tally.check(
-        "test 6, every first start of Tor Browser gives the same window size, before it rounds the page",
-        first.contains('x') && sizes.iter().all(|size| *size == first),
+        "test 6, every first start of Tor Browser gives the same window size from the first page on, before it rounds the page",
+        first.contains('x') && !first.contains('>') && sizes.iter().all(|size| *size == first),
         &sizes.join(" "),
+    );
+    let output = pair
+        .desktop_shell
+        .run("pgrep -af 'mayfly/(open-browser|keep-maximized)'", SHORT)?;
+    let helpers: Vec<&str> = output
+        .iter()
+        .map(String::as_str)
+        .filter(|line| line.contains("/usr/lib/mayfly/"))
+        .collect();
+    tally.check(
+        "nothing goes on changing the browser's window",
+        helpers.is_empty() && output.last().is_some_and(|status| status == "status 1"),
+        &format!("{} helpers left", helpers.len()),
     );
     Ok(())
 }
@@ -436,7 +449,7 @@ fn dies_with_tor(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
             .unwrap_or(0))
     };
     let mut before = 0;
-    for _ in 0..60 {
+    for _ in 0..240 {
         before = size(pair)?;
         if before > 200_000 {
             break;

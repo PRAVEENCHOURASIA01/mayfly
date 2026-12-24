@@ -17,7 +17,7 @@ Phase 10: the first release, 0.1.0. The owner's signing key exists, and the rele
 | 6 | Test 8 passes where hardware is available, the rest is labelled experimental | Passed on 2026-12-25 on macOS arm64, and in CI on Linux x86_64 with KVM and Windows x86_64 with WHPX. Every platform stays experimental. [Evidence](docs/evidence/phase-6.md) |
 | 7 | Performance targets measured and published | Passed on 2026-12-25 on macOS arm64. [Evidence](docs/evidence/phase-7.md), [results](docs/PERFORMANCE.md) |
 | 8 | Site live, install commands work, no third-party requests | Site live since 2026-12-25 with no third-party requests. [Evidence](docs/evidence/phase-8.md). The install commands need a release, so this gate closes with phase 10 |
-| 9 | No open high or critical finding, published as a self-review | Passed on 2026-12-25: 8 findings, 2 medium and 6 low, all fixed. [Self-review](docs/SELF-REVIEW.md) |
+| 9 | No open high or critical finding, published as a self-review | Passed on 2026-12-25: 9 findings, 2 medium and 7 low, all fixed. [Self-review](docs/SELF-REVIEW.md) |
 
 ## Where full machine tests can run
 

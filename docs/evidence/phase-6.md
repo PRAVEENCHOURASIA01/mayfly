@@ -1,6 +1,6 @@
 # Phase 6 evidence: Linux, Windows and installers
 
-Run on 2026-12-24 and 2026-12-25. Linux and Windows ran on GitHub's machines (ubuntu-24.04 with KVM, windows-2025 with WHPX), in [this run](https://github.com/PRAVEENCHOURASIA01/mayfly/actions/runs/51646187328). They are virtual machines themselves, so both platforms stay experimental until the suite passes on a real computer.
+Run on 2026-12-24 and 2026-12-25. Linux and Windows ran on GitHub's machines (ubuntu-24.04 with KVM, windows-2025 with WHPX), in [this run](https://github.com/PRAVEENCHOURASIA01/mayfly/actions/runs/51646187328). One Linux suite failed there, because the first window took longer than the limit of 5 seconds. With the limit raised, [the next run](https://github.com/PRAVEENCHOURASIA01/mayfly/actions/runs/51647816514) passed every suite on both systems. The machines are virtual machines themselves, so both platforms stay experimental until the suite passes on a real computer.
 
 `scripts/install_test.py` makes two releases with a throwaway key, serves them on the loopback address, and runs the public one-line command in a real terminal.
 
@@ -89,7 +89,7 @@ The same script passes on the development Mac in 31 seconds, with Homebrew's QEM
 | The desktop's screen changed with the size of its window, which made two people's desktops different | The desktop always uses 1440 by 900 |
 | The Windows installer refused correct signatures, because PowerShell added a byte order mark | `ssh-keygen` reads the manifest from the file itself |
 | Removing Mayfly on Windows changed the end of the user's PATH | The PATH is put back exactly |
-| The first window on a new computer can take many seconds to open, close to the limit for a session to start | The limit is one minute. A machine that has died is still noticed at once |
+| The first window on a fresh Linux machine took more than 5 seconds to open in one run, and 2.7 seconds in the next | The limit is one minute. A machine that has died is still noticed at once |
 
 ## Not run
 

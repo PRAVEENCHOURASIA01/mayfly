@@ -31,12 +31,12 @@ The desktop has no other network card, so a program that ignores proxy settings 
 
 | Host | Status |
 | --- | --- |
-| macOS arm64 | Experimental |
-| Linux x86_64 | Experimental |
-| Linux arm64 | Experimental |
-| Windows x86_64 | Experimental |
+| macOS arm64 | Experimental. Every test passes on one MacBook |
+| Linux x86_64 | Experimental. Every test passes on a CI machine, none has run on a real computer |
+| Linux arm64 | Experimental. It builds, but no session has been run |
+| Windows x86_64 | Experimental. Install, sessions and commands pass on a CI machine. The network attack and disk search tests have not been run |
 
-A platform stays experimental until the full test suite passes on real hardware.
+[TESTING.md](docs/TESTING.md) has the results test by test.
 
 ## Build from source
 
@@ -90,7 +90,7 @@ Press `?` for the keys and `:` for commands. `q` asks before it ends the session
 
 ## Security
 
-Report a vulnerability privately: see [SECURITY.md](SECURITY.md).
+Report a vulnerability privately: see [SECURITY.md](SECURITY.md). [The self-review](docs/SELF-REVIEW.md) lists what its author found and fixed before the first release. It is not an audit.
 
 ## Licence and credits
 

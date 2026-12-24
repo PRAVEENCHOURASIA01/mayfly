@@ -30,7 +30,7 @@ ssh-keygen -Y verify -f signers -I mayfly-release -n mayfly-release \\
           <p>In PowerShell:</p>
           <pre tabindex="0"><code>irm {SITE}/install.ps1 | iex</code></pre>
           <h2>Homebrew</h2>
-          <pre tabindex="0"><code>brew install praveenchourasia01/tap/mayfly</code></pre>
+          <pre tabindex="0"><code>{`brew tap praveenchourasia01/mayfly ${REPOSITORY}\nbrew install praveenchourasia01/mayfly/mayfly`}</code></pre>
         </div>
       ) : (
         <div class="notice">

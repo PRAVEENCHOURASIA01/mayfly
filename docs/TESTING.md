@@ -17,16 +17,16 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 
 | # | macOS arm64, HVF | Linux x86_64, KVM in CI | Linux arm64 | Windows x86_64 |
 | --- | --- | --- | --- | --- |
-| 1 | Pass | Pass | Not run | Not run |
+| 1 | Pass | Pass | Not run | The built-in check with 26 probes passes. The attack as root was not run |
 | 2 | Pass | Pass | Not run | Not run |
 | 3 | Pass | Pass | Not run | Not run |
-| 4 | Pass | Pass with the test harness | Not run | Not run |
-| 5 | Pass | Pass with the test harness | Not run | Not run |
+| 4 | Pass | Pass | Not run | Not run |
+| 5 | Pass | Pass | Not run | Not run |
 | 6 | Pass | Pass | Not run | Not run |
 | 7 | Pass | Pass | Not run | Not run |
-| 8 | Not run | Not run | Not run | Not run |
+| 8 | Pass | Pass on Ubuntu | Not run | Pass in CI |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md), [Phase 4](evidence/phase-4.md), [Phase 5](evidence/phase-5.md), [Phase 6](evidence/phase-6.md), [Phase 7](evidence/phase-7.md).
 
 ## Running them
 
@@ -37,9 +37,9 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions. With `MAYFLY_TEST_WINDOW=yes`, the second one opens a real window | About 75 s |
 | `scripts/marker_test.sh` | 4 | About 30 s |
 | `scripts/signature_test.sh` | 5, every signed file | About 20 s |
-| `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals and 50 cycles | About 110 s |
+| `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals, 50 cycles, and a desktop that floods the channel or speaks for the gateway | About 110 s |
 | `scripts/console_test.py` | The dashboard in real terminals: compares every value with `mayfly status --json`, uses the keys, closes the window, and times the first screen. Needs `tmux` | 35 to 65 s |
-| `scripts/install_test.py <arch> <images>` | 8: the public install command at a real terminal, a second run, a session, an update and the removal. First it offers the installer a changed manifest, one signed by another key, and a program with one changed bit. Runs on all three systems | About 35 s |
+| `scripts/install_test.py <arch> <images>` | 8: the public install command at a real terminal, a second run, a session, an update and the removal. First it offers the installer a changed manifest, one signed by another key, and a program with one changed bit, and at the end an older signed release. Runs on all three systems | About 35 s |
 | `scripts/program_test.py <arch> <home>` | Every command of the real program, also on Windows, and that no port is open on this computer | About 115 s |
 | `scripts/formula_test.sh <program>` | Installs, tests and removes the Homebrew formula. It runs only on a CI machine, because it changes Homebrew | About 60 s in CI |
 | `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s, and longer when the Tor network is slow |

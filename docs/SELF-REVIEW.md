@@ -25,6 +25,7 @@ No high or critical finding is known.
 | 5 | Low | If the owner published a prepared update without merging its branch, the daily check would have waited forever without saying so | The daily job fails with an explanation, which GitHub reports by email |
 | 6 | Low | Package names and versions from Debian's lists went into an issue without a check of their characters | Anything else than the characters Debian allows is ignored |
 | 7 | Low | A desktop could claim to use more memory than it has, and `mayfly status` and the dashboard showed the number | A figure larger than the machine's memory counts as not reported |
+| 8 | Low | On a busy computer, `mayfly burn` could report a failure although both machines were gone, because the program ended before its answer was sent. The repeated tests in CI showed it after the review | The session waits up to a second until each burn has been answered. A unit test asks 50 times and expects each answer to be there |
 
 ## Tried, and held
 

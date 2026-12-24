@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, SyncSender, sync_channel};
+use std::sync::mpsc::{self, Sender, SyncSender, sync_channel};
 use std::thread;
 use std::time::Duration;
 
@@ -25,8 +25,21 @@ use crate::trouble;
 const REQUEST_LIMIT: Duration = Duration::from_secs(5);
 const BURN_LIMIT: Duration = Duration::from_secs(2);
 const ANSWER_LIMIT: Duration = Duration::from_secs(180);
+const ANSWERED_LIMIT: Duration = Duration::from_secs(1);
 const PAUSE: Duration = Duration::from_millis(10);
 const WAITING_PARTS: usize = 8;
+
+#[derive(Clone, Debug)]
+pub struct Answered(#[expect(dead_code, reason = "dropping it is the signal")] Sender<()>);
+
+pub fn confirm_burned(waiting: impl Iterator<Item = Sender<Answered>>) {
+    let (receipt, all_answered) = mpsc::channel();
+    for done in waiting {
+        done.send(Answered(receipt.clone())).ok();
+    }
+    drop(receipt);
+    all_answered.recv_timeout(ANSWERED_LIMIT).ok();
+}
 
 #[derive(Debug, Error)]
 pub enum RemoteError {
@@ -174,8 +187,10 @@ fn answer(
         Request::Burn => {
             let (done, wait) = mpsc::channel();
             order(Order::Burn { done: Some(done) });
-            wait.recv_timeout(ANSWER_LIMIT)
-                .map_or(Answer::Done, |()| Answer::Done)
+            let receipt = wait.recv_timeout(ANSWER_LIMIT);
+            let sent = send(&mut stream, &Answer::Done);
+            drop(receipt);
+            return sent;
         }
         Request::NewIdentity => {
             let (done, wait) = mpsc::channel();
@@ -343,5 +358,42 @@ impl io::Read for IncomingFile {
         buffer[..count].copy_from_slice(&self.block[self.used..self.used + count]);
         self.used += count;
         Ok(count)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+    use crate::session::SessionDirectory;
+    use crate::session::size::Profile;
+
+    #[test]
+    fn a_burn_is_answered_before_the_session_ends() {
+        let directory = SessionDirectory::create().unwrap();
+        let shared = Shared::new(State::new("test".to_owned(), Profile::Lite, None));
+        let (events, orders) = sync_channel(1);
+        let _server = Server::start(&directory.remote(), shared, events).unwrap();
+        for _ in 0..50 {
+            let mut client = Stream::connect(directory.remote()).unwrap();
+            send(&mut client, &Request::Burn).unwrap();
+            let Ok(Event::Order(Order::Burn { done })) = orders.recv_timeout(REQUEST_LIMIT) else {
+                panic!("the burn did not arrive");
+            };
+            confirm_burned(done.into_iter());
+            client.set_nonblocking(true).unwrap();
+            let answer = receive(&mut FrameReader::new(client)).unwrap();
+            assert!(matches!(answer, Answer::Done));
+        }
+    }
+
+    #[test]
+    fn a_lost_client_does_not_hold_the_session_open() {
+        let (done, wait) = mpsc::channel();
+        drop(wait);
+        let started = Instant::now();
+        confirm_burned([done].into_iter());
+        assert!(started.elapsed() < ANSWERED_LIMIT / 2);
     }
 }

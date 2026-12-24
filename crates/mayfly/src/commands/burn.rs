@@ -14,6 +14,9 @@ pub fn run() -> Outcome {
         Err(RemoteError::NoSession) => return Err(RemoteError::NoSession.into()),
         Err(error) => {
             if !claim::stop_by_force(&home)? {
+                if claim::running_folder(&home)?.is_none() {
+                    return Err(RemoteError::NoSession.into());
+                }
                 return Err(CommandError::new(
                     Exit::Failure,
                     format!("{error}. No machine of this session was found running"),

@@ -11,7 +11,7 @@ use super::exports::{ExportPart, Exports};
 use super::guest::Guest;
 use super::isolation::ProbeRun;
 use super::progress::TorProgress;
-use super::remote::Server;
+use super::remote::{Answered, Server, confirm_burned};
 use super::size::{GATEWAY_MIB, Size};
 use super::state::{
     Ending, Isolation, Level, MachineFacts, ReleaseFacts, Shared, Stage, TorFacts, Traffic, relays,
@@ -56,7 +56,7 @@ pub enum Event {
 #[derive(Debug)]
 pub enum Order {
     Burn {
-        done: Option<Sender<()>>,
+        done: Option<Sender<Answered>>,
     },
     NewIdentity {
         done: Option<Sender<Result<(), String>>>,
@@ -121,7 +121,7 @@ pub struct Supervisor {
     last_traffic: Option<(Instant, u64, u64)>,
     tor_progress: TorProgress,
     last_message: Option<String>,
-    burned: Vec<Sender<()>>,
+    burned: Vec<Sender<Answered>>,
     _server: Server,
     directory: SessionDirectory,
     _claim: Claim,
@@ -236,9 +236,7 @@ impl Supervisor {
             state.desktop.running = false;
             state.stopped_in_ms = u64::try_from(took.as_millis()).ok();
         }
-        for done in self.burned.drain(..) {
-            done.send(()).ok();
-        }
+        confirm_burned(self.burned.drain(..));
         match stopped {
             Ok(()) => ending,
             Err(error) => Ending::Failed(error.to_string()),

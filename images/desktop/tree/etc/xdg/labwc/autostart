@@ -1,2 +1,2 @@
-swaybg --color 14101c &
+swaybg --color 14101c --image /usr/share/mayfly/wing.svg --mode fill &
 waybar &

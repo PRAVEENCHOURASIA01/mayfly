@@ -1,0 +1,50 @@
+[options]
+
+suppress_default_binds = true
+background = 14101c
+overlay_font = B612 Mono:11
+overlay_text_color = f1e8dc
+overlay_background_color = 1e1829
+overlay_background_alpha = ff
+
+[aliases]
+
+[binds]
+q = quit
+
+<Left> = prev
+<bracketleft> = prev
+<Right> = next
+<bracketright> = next
+gg = goto 1
+<Shift+G> = goto -1
+
+j = pan 0 -50
+k = pan 0 50
+h = pan 50 0
+l = pan -50 0
+
+<Up> = zoom 1
+<Shift+plus> = zoom 1
+i = zoom 1
+<Down> = zoom -1
+<minus> = zoom -1
+o = zoom -1
+
+<Ctrl+r> = rotate by 90
+
+x = close
+f = fullscreen
+d = overlay
+p = exec echo $imv_current_file
+c = center
+s = scaling next
+<Shift+S> = upscaling next
+a = zoom actual
+r = reset
+
+<period> = next_frame
+<space> = toggle_playing
+
+t = slideshow +1
+<Shift+T> = slideshow -1

@@ -1,0 +1,359 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color theme_bg_color #14101c;
+@define-color theme_base_color #14101c;
+@define-color theme_fg_color #f1e8dc;
+@define-color theme_text_color #f1e8dc;
+@define-color theme_selected_bg_color #ffb454;
+@define-color theme_selected_fg_color #14101c;
+@define-color insensitive_fg_color #a499b5;
+@define-color borders #4a3f5e;
+@define-color warning_color #ffd23f;
+@define-color error_color #ff6b78;
+@define-color success_color #8fe3d0;
+
+* {
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+window,
+dialog,
+popover,
+menu,
+tooltip {
+  font-family: "B612", "DejaVu Sans";
+  font-size: 10pt;
+}
+
+.monospace,
+textview.monospace {
+  font-family: "B612 Mono", "DejaVu Sans Mono";
+}
+.background,
+.background:backdrop,
+.view,
+.view:backdrop,
+iconview,
+iconview:backdrop,
+textview text,
+textview text:backdrop,
+treeview.view,
+treeview.view:backdrop {
+  background-color: #14101c;
+  color: #f1e8dc;
+}
+headerbar,
+headerbar:backdrop,
+.titlebar,
+.titlebar:backdrop,
+toolbar,
+toolbar:backdrop,
+menubar,
+menubar:backdrop,
+statusbar,
+statusbar:backdrop,
+actionbar > revealer > box,
+actionbar > revealer > box:backdrop,
+.sidebar,
+.sidebar:backdrop,
+.sidebar .view,
+.sidebar .view:backdrop,
+.sidebar treeview.view,
+.sidebar treeview.view:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  color: #f1e8dc;
+  border-color: #4a3f5e;
+  box-shadow: none;
+}
+separator,
+separator:backdrop,
+paned > separator,
+paned > separator:backdrop {
+  background-image: none;
+  background-color: #4a3f5e;
+}
+frame > border,
+frame > border:backdrop,
+scrolledwindow.frame,
+scrolledwindow.frame:backdrop,
+.frame,
+.frame:backdrop {
+  border-color: #4a3f5e;
+}
+menu,
+menu:backdrop,
+.menu,
+.menu:backdrop,
+.context-menu,
+.context-menu:backdrop,
+popover.background,
+popover.background:backdrop,
+tooltip.background,
+tooltip.background:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  color: #f1e8dc;
+  border: 1px solid #4a3f5e;
+  border-radius: 0;
+  box-shadow: none;
+}
+menuitem accelerator,
+menuitem accelerator:backdrop,
+.dim-label,
+.dim-label:backdrop,
+label:disabled,
+label:disabled:backdrop,
+menuitem:disabled,
+menuitem:disabled:backdrop {
+  color: #a499b5;
+}
+menubar > menuitem:hover,
+menu menuitem:hover,
+modelbutton.flat:hover {
+  background-image: none;
+  background-color: #ffb454;
+  color: #14101c;
+  box-shadow: none;
+}
+menu menuitem:hover label,
+menu menuitem:hover label:backdrop,
+menu menuitem:hover accelerator,
+menu menuitem:hover accelerator:backdrop,
+menubar > menuitem:hover > label,
+menubar > menuitem:hover > label:backdrop {
+  color: #14101c;
+}
+button,
+button:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  color: #f1e8dc;
+  border: 1px solid #4a3f5e;
+  border-radius: 2px;
+  box-shadow: none;
+}
+button.flat,
+button.flat:backdrop,
+toolbar button,
+toolbar button:backdrop,
+headerbar button.titlebutton,
+headerbar button.titlebutton:backdrop {
+  background-color: transparent;
+  border-color: transparent;
+}
+button:hover,
+button.flat:hover,
+toolbar button:hover {
+  background-image: none;
+  background-color: #14101c;
+  border-color: #ffb454;
+  color: #f1e8dc;
+}
+button:active,
+button:active:backdrop,
+button:checked,
+button:checked:backdrop,
+button.suggested-action,
+button.suggested-action:backdrop {
+  background-image: none;
+  background-color: #ffb454;
+  border-color: #ffb454;
+  color: #14101c;
+}
+button:active label,
+button:active label:backdrop,
+button:checked label,
+button:checked label:backdrop,
+button.suggested-action label,
+button.suggested-action label:backdrop {
+  color: #14101c;
+}
+button.destructive-action,
+button.destructive-action:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  border-color: #ff6b78;
+  color: #ff6b78;
+}
+button:disabled,
+button:disabled:backdrop,
+button:disabled label,
+button:disabled label:backdrop {
+  background-color: transparent;
+  border-color: #4a3f5e;
+  color: #a499b5;
+}
+entry,
+entry:backdrop,
+spinbutton,
+spinbutton:backdrop {
+  background-image: none;
+  background-color: #14101c;
+  color: #f1e8dc;
+  border: 1px solid #4a3f5e;
+  border-radius: 2px;
+  box-shadow: none;
+  caret-color: #ffb454;
+}
+entry:focus,
+spinbutton:focus,
+button:focus {
+  border-color: #ffb454;
+  box-shadow: none;
+}
+check,
+check:backdrop,
+radio,
+radio:backdrop {
+  background-image: none;
+  background-color: #14101c;
+  border-color: #a499b5;
+  color: #14101c;
+  box-shadow: none;
+}
+check:checked,
+check:checked:backdrop,
+radio:checked,
+radio:checked:backdrop,
+check:indeterminate,
+check:indeterminate:backdrop,
+radio:indeterminate,
+radio:indeterminate:backdrop {
+  background-image: none;
+  background-color: #ffb454;
+  border-color: #ffb454;
+  color: #14101c;
+}
+switch,
+switch:backdrop {
+  background-image: none;
+  background-color: #14101c;
+  border-color: #4a3f5e;
+}
+switch:checked,
+switch:checked:backdrop {
+  background-color: #ffb454;
+  border-color: #ffb454;
+}
+notebook,
+notebook:backdrop,
+notebook > stack:not(:only-child),
+notebook > stack:not(:only-child):backdrop {
+  background-color: #14101c;
+}
+notebook > header,
+notebook > header:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  border-color: #4a3f5e;
+}
+notebook > header tab,
+notebook > header tab:backdrop {
+  color: #a499b5;
+}
+notebook > header tab:checked,
+notebook > header tab:checked:backdrop {
+  background-color: #14101c;
+  color: #f1e8dc;
+}
+notebook > header.top tab:checked,
+notebook > header.top tab:checked:backdrop {
+  box-shadow: inset 0 -2px #ffb454;
+}
+notebook > header.bottom tab:checked,
+notebook > header.bottom tab:checked:backdrop {
+  box-shadow: inset 0 2px #ffb454;
+}
+notebook > header.left tab:checked,
+notebook > header.left tab:checked:backdrop {
+  box-shadow: inset -2px 0 #ffb454;
+}
+notebook > header.right tab:checked,
+notebook > header.right tab:checked:backdrop {
+  box-shadow: inset 2px 0 #ffb454;
+}
+treeview.view header button,
+treeview.view header button:backdrop {
+  background-color: #1e1829;
+  color: #a499b5;
+  border-color: #4a3f5e;
+  border-radius: 0;
+}
+scrollbar,
+scrollbar:backdrop {
+  background-color: #14101c;
+  border-color: #4a3f5e;
+}
+scrollbar slider,
+scrollbar slider:backdrop {
+  background-color: #a499b5;
+  border-radius: 0;
+}
+scrollbar slider:hover,
+scrollbar slider:active,
+scrollbar slider:active:backdrop {
+  background-color: #ffb454;
+}
+progressbar > trough,
+progressbar > trough:backdrop,
+scale > trough,
+scale > trough:backdrop {
+  background-image: none;
+  background-color: #14101c;
+  border-color: #4a3f5e;
+}
+progressbar > trough > progress,
+progressbar > trough > progress:backdrop,
+scale > trough > highlight,
+scale > trough > highlight:backdrop {
+  background-image: none;
+  background-color: #ffb454;
+  border-color: #ffb454;
+}
+infobar > revealer > box,
+infobar > revealer > box:backdrop {
+  background-image: none;
+  background-color: #1e1829;
+  color: #f1e8dc;
+  border-bottom: 1px solid #4a3f5e;
+}
+infobar.warning > revealer > box,
+infobar.warning > revealer > box:backdrop {
+  border-color: #ffd23f;
+}
+infobar.error > revealer > box,
+infobar.error > revealer > box:backdrop {
+  border-color: #ff6b78;
+}
+selection,
+selection:backdrop,
+.view:selected,
+.view:selected:backdrop,
+.view:selected:focus,
+iconview:selected,
+iconview:selected:backdrop,
+iconview:selected:focus,
+textview text selection,
+textview text selection:backdrop,
+entry selection,
+entry selection:backdrop,
+treeview.view:selected,
+treeview.view:selected:backdrop,
+treeview.view:selected:focus,
+.sidebar treeview.view:selected,
+.sidebar treeview.view:selected:backdrop,
+row:selected,
+row:selected:backdrop,
+row:selected label,
+row:selected label:backdrop {
+  background-color: #ffb454;
+  color: #14101c;
+}
+
+*:link,
+link,
+button.link label {
+  color: #ffb454;
+}

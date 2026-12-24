@@ -1,0 +1,48 @@
+* {
+  font-family: "B612 Mono", "DejaVu Sans Mono";
+  font-size: 10pt;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window#waybar {
+  background: #14101c;
+  color: #f1e8dc;
+  border-top: 1px solid #4a3f5e;
+}
+
+#custom-programs {
+  color: #ffb454;
+  padding: 0 14px;
+}
+
+#custom-programs:hover {
+  background: #ffb454;
+  color: #14101c;
+}
+
+#clock {
+  color: #a499b5;
+  padding: 0 14px;
+}
+
+#taskbar button {
+  background: transparent;
+  color: #a499b5;
+  padding: 0 10px;
+  border-top: 2px solid transparent;
+}
+
+#taskbar button:hover {
+  background: #1e1829;
+  color: #f1e8dc;
+}
+
+#taskbar button.active {
+  background: #1e1829;
+  color: #f1e8dc;
+  border-top: 2px solid #ffb454;
+}

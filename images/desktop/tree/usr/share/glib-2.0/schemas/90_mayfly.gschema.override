@@ -1,0 +1,4 @@
+[org.xfce.mousepad.preferences.view]
+use-default-monospace-font=false
+font-name='B612 Mono 10'
+color-scheme='mayfly'

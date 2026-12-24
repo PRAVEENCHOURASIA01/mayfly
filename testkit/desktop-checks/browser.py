@@ -15,6 +15,26 @@ return {
 };
 """
 
+FONTS = """
+const span = document.createElement("span");
+span.textContent = "mmmmmmmmmmlliWQ@0123456789";
+span.style.cssText = "position:absolute;font-size:72px;white-space:nowrap";
+document.body.append(span);
+const width = (family) => {
+  span.style.fontFamily = family;
+  return span.getBoundingClientRect().width;
+};
+const seen = [];
+for (const fallback of ["serif", "sans-serif", "monospace"]) {
+  for (const family of ["B612", "B612 Mono", "DejaVu Sans", "DejaVu Sans Mono"]) {
+    if (width(`"${family}", ${fallback}`) !== width(fallback)) seen.push(family);
+  }
+}
+const control = width("serif") !== width("monospace");
+span.remove();
+return [control, [...new Set(seen)]];
+"""
+
 
 class Browser:
     def __init__(self, limit):
@@ -73,6 +93,8 @@ def main():
         print("KIT size", facts["inner"])
         return
     print("KIT identity", json.dumps(facts, sort_keys=True))
+    measures, fonts = browser.ask("WebDriver:ExecuteScript", script=FONTS, args=[])
+    print("KIT fonts", ("hidden" if not fonts else "seen " + ", ".join(fonts)) if measures else "not measured")
     width, height = map(int, facts["inner"].split("x"))
     print("KIT rounded", "yes" if width % 200 == 0 and height % 100 == 0 else "no", facts["inner"])
 

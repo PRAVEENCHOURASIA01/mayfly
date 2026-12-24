@@ -10,7 +10,7 @@
     "on-click": "fuzzel"
   },
   "wlr/taskbar": {
-    "format": "{icon} {title:.24}",
+    "format": "{icon} {title:.12}",
     "tooltip": false,
     "on-click": "activate",
     "on-click-middle": "close"

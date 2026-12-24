@@ -5,6 +5,15 @@
     <gap>0</gap>
     <xwaylandPersistence>no</xwaylandPersistence>
   </core>
+  <theme>
+    <name>Mayfly</name>
+    <cornerRadius>0</cornerRadius>
+    <dropShadows>no</dropShadows>
+    <font>
+      <name>B612</name>
+      <size>10</size>
+    </font>
+  </theme>
   <placement>
     <policy>center</policy>
   </placement>

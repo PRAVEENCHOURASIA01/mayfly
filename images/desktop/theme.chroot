@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+"$(find /usr/lib -name glib-compile-schemas -type f | head -n 1)" --strict /usr/share/glib-2.0/schemas
+"$(find /usr/lib -name gdk-pixbuf-query-loaders -type f | head -n 1)" | grep -q svg
+test -f /usr/share/fonts/opentype/b612/B612Mono-Regular.otf

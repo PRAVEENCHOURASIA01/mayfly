@@ -237,6 +237,18 @@ fn browse(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
         rounded.contains("yes"),
         &rounded,
     );
+    let fonts = output
+        .iter()
+        .find(|line| line.starts_with("KIT fonts"))
+        .cloned()
+        .unwrap_or_default();
+    tally.check(
+        "test 6, pages cannot tell which fonts the desktop has",
+        fonts == "KIT fonts hidden",
+        &fonts,
+    );
+    let theme = themes_in(pair, "firefox.real")?;
+    tally.check("Tor Browser is not themed", theme == "0", &theme);
     let local_tor = pair
         .desktop_shell
         .run("pgrep -x tor || pgrep -x lyrebird", SHORT)?;
@@ -246,6 +258,14 @@ fn browse(pair: &mut Pair, tally: &mut Tally) -> Outcome<()> {
         &local_tor.join(" / "),
     );
     Ok(())
+}
+
+fn themes_in(pair: &mut Pair, process: &str) -> Outcome<String> {
+    let command = format!(
+        "tr '\\0' '\\n' </proc/$(pgrep -o -x '{process}')/environ | grep -c ^GTK_THEME=Mayfly"
+    );
+    let output = pair.desktop_shell.run(&command, SHORT)?;
+    Ok(output.first().cloned().unwrap_or_default())
 }
 
 fn every_program_starts(pair: &mut Pair, tally: &mut Tally, evidence: &Path) -> Outcome<()> {
@@ -275,15 +295,37 @@ fn every_program_starts(pair: &mut Pair, tally: &mut Tally, evidence: &Path) -> 
             "xarchiver /home/user/Documents/sample.zip",
             "xarchiver",
         ),
-        ("fuzzel", "fuzzel", "fuzzel"),
     ];
-    for (_, command, _) in programs {
+    for command in programs
+        .map(|(_, command, _)| command)
+        .into_iter()
+        .chain(["fuzzel"])
+    {
         pair.desktop_shell
             .run(&format!("( {AS_USER} {command} >/dev/null 2>&1 & )"), SHORT)?;
     }
     thread::sleep(Duration::from_secs(3));
     pair.control
         .screenshot(&evidence.join("desktop-programs.png"))?;
+    let menu = pair.desktop_shell.run("pgrep -c -x fuzzel", SHORT)?;
+    tally.check(
+        "the program list stays open",
+        menu.last().is_some_and(|status| status == "status 0"),
+        &menu.join(" / "),
+    );
+    pair.desktop_shell.run("pkill -x fuzzel", SHORT)?;
+    for window in ["thunar", "mousepad", "xarchiver", "foot"] {
+        let focus = format!("{AS_USER} wlrctl toplevel focus 'app_id:{window}'");
+        let output = pair.desktop_shell.run(&focus, SHORT)?.join(" / ");
+        thread::sleep(Duration::from_millis(400));
+        pair.control
+            .screenshot(&evidence.join(format!("desktop-{window}.png")))?;
+        tally.check(
+            &format!("{window} comes to the front"),
+            output == "status 0",
+            &output,
+        );
+    }
     for (name, _, process) in programs {
         let output = pair
             .desktop_shell
@@ -294,6 +336,8 @@ fn every_program_starts(pair: &mut Pair, tally: &mut Tally, evidence: &Path) -> 
             &output.join(" / "),
         );
     }
+    let theme = themes_in(pair, "[Tt]hunar")?;
+    tally.check("the other programs are themed", theme == "1", &theme);
     let refused = pair.desktop_shell.run(
         "journalctl -k -o cat --no-pager | grep 'apparmor=.DENIED' | grep -o 'profile=.*comm=[^ ]*' | sort | uniq -c | sort -rn | head -20",
         SHORT,
@@ -302,7 +346,7 @@ fn every_program_starts(pair: &mut Pair, tally: &mut Tally, evidence: &Path) -> 
         println!("INFO  AppArmor refused {line}");
     }
     pair.desktop_shell.run(
-        "pkill -x 'foot|[Tt]hunar|mousepad|zathura|imv-wayland|xarchiver|fuzzel'",
+        "pkill -x 'foot|[Tt]hunar|mousepad|zathura|imv-wayland|xarchiver'",
         SHORT,
     )?;
     Ok(())

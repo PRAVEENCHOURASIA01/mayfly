@@ -349,8 +349,15 @@ mod tests {
         let mut spec = spec(gateway());
         spec.bridges = Some("obfs4 198.51.100.7:443 cert=secret".to_owned());
         let line = build(&backend, &spec).unwrap().join(" ");
-        assert!(line.contains("mayfly.bridges,file=/dev/stdin"));
+        let source = if cfg!(windows) {
+            Path::new("/run/channel").with_file_name("bridges")
+        } else {
+            PathBuf::from("/dev/stdin")
+        };
+        let credential = format!("mayfly.bridges,file={}", source.display());
+        assert!(line.contains(&credential), "{line}");
         assert!(!line.contains("198.51.100.7"));
+        assert!(!line.contains("secret"));
     }
 
     #[test]

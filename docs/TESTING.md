@@ -15,4 +15,6 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 
 ## Results
 
-None of these tests has run yet. [PROGRESS.md](../PROGRESS.md) records what has been checked so far.
+None of these eight tests has run against release images yet.
+
+A smaller isolation test runs today with a minimal test system: [Phase 1 evidence](evidence/phase-1.md). CI repeats it on Linux x86_64 with KVM.

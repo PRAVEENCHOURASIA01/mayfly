@@ -94,10 +94,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  isolation:
+    name: Isolation on KVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install "$MAYFLY_TOOLCHAIN" --profile minimal -c rustfmt,clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Install QEMU and allow this user to use KVM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 libarchive-tools
+          sudo chmod 666 /dev/kvm
+      - name: Build the test system and the harness
+        run: |
+          ./scripts/build_testkit.sh amd64 &
+          kit=$!
+          cargo build --locked --example isolation
+          wait "$kit"
+      - name: Prove that the desktop reaches only the gateway
+        run: |
+          mkdir -p out
+          target/debug/examples/isolation out/testkit-amd64 | tee out/isolation.txt
+      - name: Prove that a forced quit stops both machines
+        run: MAYFLY_KIT_ARCH=amd64 ./scripts/forced_quit.sh | tee out/forced-quit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: evidence-isolation-kvm
+          path: |
+            out/isolation.txt
+            out/forced-quit.txt
+          retention-days: 30
+
   gate:
     name: CI gate
     if: always()
-    needs: [checks, host]
+    needs: [checks, host, isolation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

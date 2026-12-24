@@ -1,4 +1,5 @@
 pub mod accelerator;
+pub mod dumps;
 pub mod qemu;
 
 use serde::Serialize;

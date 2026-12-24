@@ -2,22 +2,31 @@
 
 ## Current phase
 
-Phase 0: repository, threat model, decisions and CI.
+Phase 2: gateway image with the Tor software, firewall and bridges.
 
-## Done
+## Gates
 
-| Item | Evidence |
+| Phase | Gate | Result |
+| --- | --- | --- |
+| 0 | CI green on all host targets | Passed on 2026-12-24 for macOS arm64, Linux x86_64, Linux arm64 and Windows x86_64 |
+| 1 | Desktop reaches the gateway and nothing else | Passed on 2026-12-24 on macOS arm64 with HVF. [Evidence](docs/evidence/phase-1.md) |
+
+## Where full machine tests can run
+
+| Place | Hardware virtualization |
 | --- | --- |
-| Name check | `docs/DECISIONS.md`, entry 1 |
-| Threat model, limitations, architecture and test plan | `docs/` |
-| `mayfly doctor` with platform, virtualization, QEMU and memory checks | 8 unit tests pass; run on macOS arm64 |
-| Parallel local checks | `scripts/check.sh` |
+| Development Mac, arm64 | HVF |
+| CI Linux x86_64 | KVM, after a permission step |
+| CI Windows x86_64 | WHPX reports as available |
+| CI Linux arm64, CI macOS | None, so machine tests are not run there |
 
 ## Not done
 
-- No virtual machine code exists yet.
-- None of the eight deciding tests has run.
+- The machines boot a minimal test system. The release images do not exist yet.
+- None of the eight deciding tests has run against release images.
+- A forced quit leaves an empty session folder in the temporary directory. Cleanup on the next launch belongs to Phase 4.
+- Windows cannot yet tie a machine's life to `mayfly`, so it refuses to start one.
 
 ## Next step
 
-Phase 1: boot two QEMU machines with the private link on the development Mac, and prove that the desktop reaches the gateway and nothing else.
+Build the gateway image with mkosi, then run tests 1 to 3.

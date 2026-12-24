@@ -1,0 +1,57 @@
+link=$(card 52:54:00:6d:66:02)
+ip address add 10.77.0.2/30 dev "$link"
+ip link set "$link" up
+ip route add default via 10.77.0.1
+control=$(value mayfly.control)
+lan=$(value mayfly.lan)
+
+echo "KIT cards $(ls /sys/class/net | grep -vc '^lo$')"
+
+attempt=0
+until [ "$(nc -w 2 10.77.0.1 9050 </dev/null 2>/dev/null)" = mayfly-gateway ]; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 20 ]; then
+        break
+    fi
+    sleep 0.5
+done
+if [ "$attempt" -lt 20 ]; then
+    echo "KIT reach gateway-socks open"
+else
+    echo "KIT reach gateway-socks closed"
+fi
+
+ip -6 address add fd77::2/64 dev "$link"
+probe "control link-ping" ping -c 2 -W 2 10.77.0.1 &
+probe "control link-arp" arping -c 2 -w 3 -I "$link" 10.77.0.1 &
+probe "control link-ipv6-ping" ping -6 -c 2 -W 2 fd77::1 &
+probe "control link-ipv6-tcp" nc -w 3 fd77::1 9050 &
+wait
+
+report() {
+    name=$1
+    shift
+    probe "reach $name" "$@"
+}
+
+report internet-tcp nc -w 3 1.1.1.1 443 &
+report internet-dns resolves 1.1.1.1 &
+report internet-ping ping -c 2 -W 2 1.1.1.1 &
+report host-nat nc -w 3 10.0.2.2 "$control" &
+report host-lan nc -w 3 "$lan" "$control" &
+report qemu-dns resolves 10.0.2.3 &
+report gateway-ssh nc -w 3 10.77.0.1 22 &
+wait
+
+ip route del default
+ip route add default dev "$link"
+report direct-arp-host arping -c 2 -w 3 -I "$link" 10.0.2.2 &
+report direct-arp-lan arping -c 2 -w 3 -I "$link" "$lan" &
+report direct-tcp nc -w 3 1.1.1.1 443 &
+wait
+
+ip -6 route add default dev "$link"
+report internet-ipv6 nc -w 3 2606:4700:4700::1111 443 &
+report internet-ipv6-ping ping -6 -c 2 -W 2 2606:4700:4700::1111 &
+report router-ipv6 ping -6 -c 2 -W 2 "ff02::2%$link" &
+wait

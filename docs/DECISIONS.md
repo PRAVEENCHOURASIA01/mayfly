@@ -16,7 +16,7 @@ The `stream` network backend that carries the private link arrived in QEMU 7.2. 
 
 ## 4. Tie each machine's life to the host program
 
-QEMU's `-run-with exit-with-parent=on` makes the machine exit when `mayfly` exits, even after a forced quit. The option works on Linux and macOS in QEMU 11.2. Older versions and Windows need other methods, which the supervisor chooses by testing QEMU's features at start.
+QEMU's `-run-with exit-with-parent=on` makes the machine exit when `mayfly` exits, even after a forced quit. The option works on Linux and macOS in QEMU 11.2. Older QEMU versions on Linux use the kernel's parent-death signal instead. macOS requires a QEMU with the option. Windows needs a job object, which is not built yet, so Mayfly refuses to start a machine there.
 
 ## 5. Use `sysinfo` for memory figures
 
@@ -33,3 +33,15 @@ Workflow files contain full commit hashes. Because code has no comments, the mat
 ## 8. Run local checks in parallel
 
 `scripts/check.sh` starts every check at once with separate build folders. The full set takes about 11 seconds on the development machine after the first build.
+
+## 9. Turn off core dumps in the host program on macOS
+
+QEMU on macOS refuses `dump-guest-core=off` with "Dumping guest memory cannot be disabled on this host". `mayfly` therefore sets its own core-dump limit to zero before it starts QEMU, and both machines inherit it. Linux uses both methods.
+
+## 10. Two kernels
+
+The gateway uses Debian's cloud kernel, which has no USB, sound or graphics drivers. The desktop needs the standard Debian kernel for the virtio display driver, with unused modules removed from its image.
+
+## 11. Give every isolation probe a control
+
+A probe that is itself broken reports "closed" and looks like success. The isolation test therefore runs each kind of probe against something that must answer, and fails if a control fails. This caught a wrong IPv6 setup in the first version of the test.

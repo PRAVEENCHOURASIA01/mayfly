@@ -1,0 +1,45 @@
+#!/bin/busybox sh
+/bin/busybox mkdir -p /proc /sys /dev /tmp
+/bin/busybox mount -t devtmpfs dev /dev
+exec </dev/console >/dev/console 2>&1
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sys /sys
+/bin/busybox --install -s /bin
+export PATH=/bin
+for scope in all default; do
+    echo 0 >"/proc/sys/net/ipv6/conf/$scope/accept_dad"
+done
+for module in failover net_failover virtio_net; do
+    insmod "/modules/$module.ko" || echo "KIT module $module failed"
+done
+
+value() {
+    tr ' ' '\n' </proc/cmdline | sed -n "s/^$1=//p"
+}
+
+card() {
+    for path in /sys/class/net/*; do
+        if [ "$(cat "$path/address")" = "$1" ]; then
+            basename "$path"
+        fi
+    done
+}
+
+probe() {
+    label=$1
+    shift
+    if "$@" >/dev/null 2>&1 </dev/null; then
+        echo "KIT $label open"
+    else
+        echo "KIT $label closed"
+    fi
+}
+
+resolves() {
+    nslookup -type=a example.com "$1" | grep -q '^Name:'
+}
+
+ip link set lo up
+. "/$(value mayfly.role)"
+echo "KIT done"
+sleep 3600

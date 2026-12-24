@@ -1,0 +1,77 @@
+pub mod qemu;
+
+use std::fmt;
+use std::io;
+use std::path::PathBuf;
+use std::process::ChildStdout;
+
+use thiserror::Error;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Gateway,
+    Desktop,
+}
+
+impl fmt::Display for Role {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Role::Gateway => "gateway",
+            Role::Desktop => "desktop",
+        })
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Network {
+    Gateway { link: PathBuf },
+    Desktop { link: PathBuf },
+}
+
+impl Network {
+    pub fn role(&self) -> Role {
+        match self {
+            Network::Gateway { .. } => Role::Gateway,
+            Network::Desktop { .. } => Role::Desktop,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Console {
+    Off,
+    Captured,
+}
+
+#[derive(Clone, Debug)]
+pub struct MachineSpec {
+    pub network: Network,
+    pub memory_mib: u32,
+    pub cpus: u32,
+    pub kernel: PathBuf,
+    pub initrd: PathBuf,
+    pub command_line: String,
+    pub console: Console,
+}
+
+#[derive(Debug, Error)]
+pub enum VmError {
+    #[error("the {role} machine could not be started: {source}")]
+    Start { role: Role, source: io::Error },
+    #[error("the {role} machine could not be stopped: {source}")]
+    Stop { role: Role, source: io::Error },
+    #[error("the path {0} contains a character that QEMU options cannot carry")]
+    UnsupportedPath(PathBuf),
+}
+
+pub trait Hypervisor {
+    fn start(&self, spec: &MachineSpec) -> Result<Box<dyn Machine>, VmError>;
+}
+
+pub trait Machine: fmt::Debug + Send {
+    fn role(&self) -> Role;
+    fn process_id(&self) -> u32;
+    fn is_running(&mut self) -> Result<bool, VmError>;
+    fn take_console(&mut self) -> Option<ChildStdout>;
+    fn kill(&mut self) -> Result<(), VmError>;
+}

@@ -18,6 +18,7 @@ arch=$1
 cache="$root/out/cache"
 stage="$root/out/stage/$arch"
 gateway="$stage/gateway"
+desktop="$stage/desktop"
 guest="${MAYFLY_GUEST:-$root/target/$target/release/mayfly-guest}"
 keys=$(mktemp -d)
 trap 'rm -rf "$keys"' EXIT
@@ -65,4 +66,13 @@ mv "$gateway/usr/lib/mayfly/data/geoip" "$gateway/usr/lib/mayfly/data/geoip6" "$
 rmdir "$gateway/usr/lib/mayfly/data"
 install -m 755 "$guest" "$gateway/usr/lib/mayfly/mayfly-guest"
 python3 "$here/pack.py" "$stage/gateway.tar" "$here/common/tree" "$here/gateway/tree" "$gateway"
-echo "$stage/gateway.tar"
+
+browser="tor-browser-linux-$upstream-$TOR_BROWSER_VERSION.tar.xz"
+fetch_signed "$browser"
+rm -rf "$desktop"
+mkdir -p "$desktop/opt" "$desktop/etc/skel/Downloads" "$desktop/etc/skel/Documents"
+tar -xJf "$cache/$browser" -C "$desktop/opt"
+python3 "$here/digest.py" "$cache/$browser" >"$stage/browser.digest"
+: >"$desktop/opt/tor-browser/Browser/is-packaged-app"
+python3 "$here/pack.py" "$stage/desktop.tar" "$here/common/tree" "$here/desktop/tree" "$desktop"
+ls -l "$stage/gateway.tar" "$stage/desktop.tar"

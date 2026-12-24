@@ -1,0 +1,12 @@
+[Default Applications]
+text/html=tor-browser.desktop
+x-scheme-handler/http=tor-browser.desktop
+x-scheme-handler/https=tor-browser.desktop
+inode/directory=thunar.desktop
+text/plain=org.xfce.mousepad.desktop
+application/pdf=org.pwmt.zathura.desktop
+image/png=imv.desktop
+image/jpeg=imv.desktop
+image/gif=imv.desktop
+image/webp=imv.desktop
+image/svg+xml=imv.desktop

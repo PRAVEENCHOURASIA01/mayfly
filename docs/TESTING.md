@@ -17,9 +17,21 @@ These tests decide whether Mayfly works. Evidence is saved for each run. A test 
 
 | # | macOS arm64, HVF | Linux x86_64, KVM in CI | Linux arm64 | Windows x86_64 |
 | --- | --- | --- | --- | --- |
-| 1 | Pass with a test desktop | Not run | Not run | Not run |
-| 2 | Pass | Not run | Not run | Not run |
-| 3 | Pass with a test desktop | Not run | Not run | Not run |
-| 4 to 8 | Not run | Not run | Not run | Not run |
+| 1 | Pass | Pass with a test desktop | Not run | Not run |
+| 2 | Pass | Pass with a test desktop | Not run | Not run |
+| 3 | Pass | Pass with a test desktop | Not run | Not run |
+| 4 | Pass with the test harness | Not run | Not run | Not run |
+| 5 | Pass with the test harness | Not run | Not run | Not run |
+| 6 | Pass | Not run | Not run | Not run |
+| 7, 8 | Not run | Not run | Not run | Not run |
 
-Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md).
+Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase 3](evidence/phase-3.md).
+
+## Running them
+
+| Script | Tests | Time on the development Mac |
+| --- | --- | --- |
+| `scripts/gateway_test.sh` | 1 to 3 with a minimal desktop, directly and through obfs4 | About 60 s |
+| `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions | About 75 s |
+| `scripts/marker_test.sh` | 4 | About 30 s |
+| `scripts/signature_test.sh` | 5 | About 20 s |

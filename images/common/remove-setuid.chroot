@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+
+find / -xdev -type f -perm /6000 -exec chmod ug-s {} +

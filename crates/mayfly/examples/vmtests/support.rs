@@ -48,6 +48,7 @@ pub struct Console {
     input: UnixStream,
     lines: Receiver<String>,
     ready: Arc<AtomicBool>,
+    stuck: Arc<AtomicBool>,
 }
 
 impl Console {
@@ -57,6 +58,8 @@ impl Console {
         let (sender, lines) = mpsc::channel();
         let ready = Arc::new(AtomicBool::new(false));
         let shell_ready = Arc::clone(&ready);
+        let stuck = Arc::new(AtomicBool::new(false));
+        let boot_stuck = Arc::clone(&stuck);
         let trace = env::var_os("VMTESTS_TRACE").is_some();
         thread::spawn(move || {
             let mut pending = Vec::new();
@@ -64,6 +67,9 @@ impl Console {
                 if byte == b'\n' {
                     let line = String::from_utf8_lossy(&pending).trim().to_owned();
                     pending.clear();
+                    if line.starts_with("You are in emergency mode") {
+                        boot_stuck.store(true, Ordering::Release);
+                    }
                     if trace {
                         eprintln!("[{role}] {line:?}");
                     }
@@ -83,6 +89,7 @@ impl Console {
             input,
             lines,
             ready,
+            stuck,
         })
     }
 
@@ -116,6 +123,9 @@ impl Console {
             if Instant::now() > deadline {
                 return Err(format!("the {} never offered a shell", self.role).into());
             }
+            if self.stuck.load(Ordering::Acquire) {
+                return Err(format!("the {} stopped during boot", self.role).into());
+            }
             thread::sleep(Duration::from_millis(20));
         }
         self.run("exec sh", Duration::from_millis(500)).ok();
@@ -148,7 +158,25 @@ impl Console {
     }
 }
 
-fn random_word() -> u64 {
+impl Console {
+    pub fn install(&mut self, path: &str, contents: &str) -> Outcome<()> {
+        let limit = Duration::from_secs(10);
+        self.run(&format!(": >{path}"), limit)?;
+        for line in contents.lines() {
+            let quoted = line.replace('\'', "'\\''");
+            self.run(&format!("printf '%s\\n' '{quoted}' >>{path}"), limit)?;
+        }
+        let expected = contents.lines().map(|line| line.len() + 1).sum::<usize>();
+        let output = self.run(&format!("wc -c <{path}"), limit)?;
+        let written = output.first().and_then(|size| size.trim().parse().ok());
+        if written != Some(expected) {
+            return Err(format!("{path} arrived with {written:?} bytes, not {expected}").into());
+        }
+        Ok(())
+    }
+}
+
+pub fn random_word() -> u64 {
     let mut bytes = [0u8; 8];
     getrandom::fill(&mut bytes).map_or(0, |()| u64::from_le_bytes(bytes))
 }

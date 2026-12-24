@@ -45,6 +45,21 @@ Bridge lines reach the gateway through QEMU's `fw_cfg` device, read from a pipe,
 
 If the firewall fails to load, the network and the Tor software do not start.
 
+## Desktop
+
+The desktop starts labwc as the user `user` on a virtual screen of 1440 by 900. Host name, user name, locale, time zone and machine ID are the same for everyone. It has no setuid programs, no `sudo`, no listening services, no default route and no name server.
+
+| Place | Kind | Limit |
+| --- | --- | --- |
+| `/` | Read-only disk under an overlay in memory | 25% of memory |
+| `/home` | Memory | 40% of memory |
+| `/tmp` | Memory | 20% of memory |
+| Swap | Compressed memory | Half of memory, 2 GB at most |
+
+Tor Browser uses port 9052. `curl`, `git` and Python's `requests` use port 9051 through `ALL_PROXY`. Programs that ignore that setting have no route.
+
+AppArmor confines Tor Browser to its own files, its profile and `Downloads`. The PDF and image viewers cannot use the network.
+
 ## Signed images
 
 A manifest lists the version, kernel command line, and the SHA-256 hash of each kernel, initrd and disk image. The command line contains the dm-verity root hash. The host program checks the manifest's signature against a public key compiled into it, checks every hash, and refuses older versions. Only then does it start a machine.

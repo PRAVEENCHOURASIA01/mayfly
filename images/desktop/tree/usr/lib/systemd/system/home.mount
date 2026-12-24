@@ -1,0 +1,12 @@
+[Unit]
+Description=Home directory in memory
+Before=local-fs.target systemd-tmpfiles-setup.service
+
+[Mount]
+What=tmpfs
+Where=/home
+Type=tmpfs
+Options=mode=0755,size=40%,nr_inodes=400k,nosuid,nodev,strictatime
+
+[Install]
+WantedBy=local-fs.target

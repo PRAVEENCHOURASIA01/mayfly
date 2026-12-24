@@ -1,0 +1,76 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+@{browser} = /opt/tor-browser/Browser
+@{profile} = /home/user/.tor-browser
+
+profile mayfly-tor-browser @{browser}/firefox{,.real} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/dconf>
+  include <abstractions/dri-common>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/gtk>
+  include <abstractions/mesa>
+  include <abstractions/wayland>
+  include <abstractions/dbus-session-strict>
+
+  userns,
+  capability sys_admin,
+  capability sys_chroot,
+  capability sys_ptrace,
+  capability setuid,
+  capability setgid,
+  network inet stream,
+  network inet dgram,
+  network unix,
+  network netlink raw,
+  ptrace (read, readby, trace, tracedby) peer=mayfly-tor-browser,
+  signal (send, receive) set=(term, kill, exists, stop, cont) peer=mayfly-tor-browser,
+  unix peer=(label=mayfly-tor-browser),
+  unix (send, receive, connect) type=stream,
+
+  /usr/bin/{,ba,da}sh ix,
+  /usr/bin/dirname ix,
+  @{browser}/ r,
+  @{browser}/** mr,
+  @{browser}/{abicheck,firefox,firefox.real,glxtest,v4l2test,vaapitest,vulkantest} ix,
+  deny @{browser}/** w,
+  deny @{browser}/updater x,
+  deny @{browser}/TorBrowser/Tor/** x,
+
+  owner @{profile}/ r,
+  owner @{profile}/** rwkl,
+  owner /home/user/ r,
+  owner /home/user/Downloads/ rw,
+  owner /home/user/Downloads/** rwk,
+
+  owner /tmp/ r,
+  owner /tmp/** rwkl,
+  /tmp/ r,
+  owner /dev/shm/** rwkl,
+  /dev/shm/ r,
+  owner @{run}/user/1000/ rw,
+  owner @{run}/user/1000/** rwk,
+
+  @{PROC}/ r,
+  @{PROC}/@{pid}/** r,
+  owner @{PROC}/@{pid}/{uid_map,gid_map,setgroups,oom_score_adj} rw,
+  owner @{PROC}/@{pid}/task/@{tid}/comm rw,
+  @{PROC}/sys/** r,
+  @{PROC}/{cmdline,cpuinfo,filesystems,meminfo,stat,uptime,version} r,
+  @{sys}/devices/** r,
+  @{sys}/bus/pci/devices/ r,
+  @{sys}/class/** r,
+  @{sys}/fs/cgroup/** r,
+  /etc/** r,
+  /usr/share/** r,
+  /var/lib/dbus/machine-id r,
+  /var/cache/fontconfig/{,**} r,
+
+  deny /home/user/{Documents,Desktop,Pictures}/{,**} rwklx,
+  deny /usr/bin/lsb_release x,
+  deny /var/cache/fontconfig/{,**} w,
+  deny /dev/udmabuf rw,
+  deny /dev/ r,
+}

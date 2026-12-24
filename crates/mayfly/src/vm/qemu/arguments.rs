@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use super::{Execution, QemuBackend};
-use crate::host::Arch;
 use crate::host::accelerator::Accelerator;
-use crate::vm::{MachineSpec, Network, VmError};
+use crate::host::{Arch, System};
+use crate::vm::{MachineSpec, Network, Screen, VmError, Window};
 
 const LINK_MAC_GATEWAY: &str = "52:54:00:6d:66:01";
 const LINK_MAC_DESKTOP: &str = "52:54:00:6d:66:02";
@@ -37,7 +37,7 @@ pub fn build(backend: &QemuBackend, spec: &MachineSpec) -> Result<Vec<String>, V
     arguments.option("-smp", spec.cpus.to_string());
     arguments.option("-m", format!("{}M", spec.memory_mib));
     arguments.option("-rtc", "base=utc");
-    arguments.option("-display", "none");
+    screen(&mut arguments, backend.system, spec.screen);
     arguments.option("-monitor", "none");
     if backend.features.exit_with_parent {
         arguments.option("-run-with", "exit-with-parent=on");
@@ -95,6 +95,30 @@ fn processor(execution: Execution) -> &'static str {
     }
 }
 
+fn screen(arguments: &mut Arguments, system: System, screen: Option<Screen>) {
+    let Some(screen) = screen else {
+        arguments.option("-display", "none");
+        return;
+    };
+    let display = match (screen.window, system) {
+        (Window::Native, System::Macos) => "cocoa,show-cursor=on,zoom-to-fit=on",
+        (Window::Native, System::Linux) => "gtk,gl=off,show-menubar=off,zoom-to-fit=on",
+        (Window::Native, System::Windows) => "sdl,gl=off",
+        #[cfg(feature = "diagnostics")]
+        (Window::Hidden, _) => "none",
+    };
+    arguments.option("-display", display);
+    arguments.option(
+        "-device",
+        format!(
+            "virtio-gpu-pci,edid=on,xres={},yres={}",
+            screen.width, screen.height
+        ),
+    );
+    arguments.option("-device", "virtio-keyboard-pci");
+    arguments.option("-device", "virtio-tablet-pci");
+}
+
 fn root_image(arguments: &mut Arguments, path: &Path) -> Result<(), VmError> {
     arguments.option(
         "-blockdev",
@@ -118,6 +142,9 @@ fn diagnostics(arguments: &mut Arguments, spec: &MachineSpec) -> Result<(), VmEr
             arguments.option("-serial", "chardev:console");
         }
         None => arguments.option("-serial", "none"),
+    }
+    if let Some(path) = &spec.diagnostics.control {
+        arguments.option("-qmp", format!("unix:{},server=on,wait=off", text(path)?));
     }
     if let (Network::Gateway { .. }, Some(path)) = (&spec.network, &spec.diagnostics.uplink_capture)
     {
@@ -182,6 +209,7 @@ mod tests {
     fn backend(arch: Arch, execution: Execution) -> QemuBackend {
         QemuBackend {
             binary: PathBuf::from("qemu"),
+            system: System::Macos,
             arch,
             execution,
             features: Features {
@@ -202,6 +230,7 @@ mod tests {
             command_line: "quiet".to_owned(),
             root_image: Some(PathBuf::from("/images/root")),
             bridges: None,
+            screen: None,
             #[cfg(feature = "diagnostics")]
             diagnostics: crate::vm::Diagnostics::default(),
         }
@@ -295,6 +324,25 @@ mod tests {
         for line in [line(gateway()), line(desktop())] {
             assert!(!line.contains("filter-dump"));
             assert!(!line.contains("-chardev"));
+        }
+    }
+
+    #[test]
+    fn a_window_needs_no_clipboard_sound_or_usb_device() {
+        let mut spec = spec(desktop());
+        spec.screen = Some(Screen {
+            width: 1440,
+            height: 900,
+            window: Window::Native,
+        });
+        for system in [System::Macos, System::Linux, System::Windows] {
+            let mut backend = backend(Arch::Arm64, Execution::Accelerated(Accelerator::Hvf));
+            backend.system = system;
+            let line = build(&backend, &spec).unwrap().join(" ");
+            assert!(line.contains("virtio-gpu-pci,edid=on,xres=1440,yres=900"));
+            for forbidden in ["vdagent", "audio", "usb", "vnc", "spice", "-display none"] {
+                assert!(!line.contains(forbidden), "{forbidden} is present");
+            }
         }
     }
 

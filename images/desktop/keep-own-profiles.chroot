@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+find /etc/apparmor.d -maxdepth 1 -type f ! -name 'mayfly-*' -delete
+rm -rf /etc/apparmor.d/disable/*
+apparmor_parser --skip-kernel-load --skip-cache --debug /etc/apparmor.d/mayfly-* >/dev/null

@@ -7,7 +7,7 @@ port=22022
 key="$home/ssh"
 
 remote() {
-    ssh -q -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 builder@127.0.0.1 "$@"
+    ssh -q -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o ConnectionAttempts=3 builder@127.0.0.1 "$@"
 }
 
 prepare() {
@@ -61,6 +61,10 @@ case "${1:-}" in
     push)
         rsync -a --delete --exclude /out --exclude /target --exclude /.git --exclude 'mkosi.tools*' --exclude .DS_Store -e "ssh -q -i $key -p $port -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" "$root/" builder@127.0.0.1:mayfly/
         ;;
+    push-stage)
+        remote "mkdir -p mayfly/out/stage/$2"
+        rsync -a --delete --include '*.tar' --include browser.digest --exclude '*' -e "ssh -q -i $key -p $port -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" "$root/out/stage/$2/" "builder@127.0.0.1:mayfly/out/stage/$2/"
+        ;;
     pull)
         rsync -a -e "ssh -q -i $key -p $port -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" "builder@127.0.0.1:$2" "$3"
         ;;
@@ -68,7 +72,7 @@ case "${1:-}" in
         remote sudo poweroff || true
         ;;
     *)
-        echo "usage: builder.sh start|wait|run|push|pull|stop" >&2
+        echo "usage: builder.sh start|wait|run|push|push-stage|pull|stop" >&2
         exit 2
         ;;
 esac

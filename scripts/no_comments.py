@@ -6,7 +6,7 @@ import tokenize
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HASH_SUFFIXES = {".sh", ".yml", ".yaml", ".toml", ".conf", ".nft", ".ps1", ".service", ".rb"}
+HASH_SUFFIXES = {".sh", ".chroot", ".preset", ".network", ".link", ".mount", ".env", ".yml", ".yaml", ".toml", ".conf", ".nft", ".ps1", ".service", ".rb"}
 SLASH_SUFFIXES = {".rs", ".js", ".mjs", ".ts", ".css", ".astro"}
 RUST_LITERAL = re.compile(
     r'''b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[^}]*\}|.)|[^'\\])\'''', re.S

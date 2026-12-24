@@ -12,7 +12,7 @@ use crate::capture::{self, Traffic};
 use crate::support::{Console, Outcome, Tally, backend, wait_for_socket, with_shell};
 
 const TCP: u8 = 6;
-const GATEWAY_ON_UPLINK: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 15);
+pub const GATEWAY_ON_UPLINK: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 15);
 const BOOT_LIMIT: Duration = Duration::from_secs(40);
 const TOR_LIMIT: Duration = Duration::from_secs(120);
 const SHORT: Duration = Duration::from_secs(20);
@@ -46,8 +46,10 @@ pub fn run(kit: &Path, images: &Path, relays: &Path, bridge: Option<&str>) -> Ou
         command_line: with_shell(&command_line),
         root_image: Some(images.join("gateway.raw")),
         bridges: bridge.map(|name| format!("built-in {name}")),
+        screen: None,
         diagnostics: Diagnostics {
             console: Some(gateway_socket.clone()),
+            control: None,
             uplink_capture: Some(capture_file.clone()),
         },
     })?;
@@ -63,8 +65,10 @@ pub fn run(kit: &Path, images: &Path, relays: &Path, bridge: Option<&str>) -> Ou
         command_line: "console=ttyS0 console=ttyAMA0 quiet panic=-1 mayfly.role=shell".to_owned(),
         root_image: None,
         bridges: None,
+        screen: None,
         diagnostics: Diagnostics {
             console: Some(desktop_socket.clone()),
+            control: None,
             uplink_capture: None,
         },
     })?;
@@ -113,7 +117,7 @@ pub fn run(kit: &Path, images: &Path, relays: &Path, bridge: Option<&str>) -> Ou
     Ok(tally.passed())
 }
 
-fn bootstrap(shell: &mut Console) -> Outcome<String> {
+pub fn bootstrap(shell: &mut Console) -> Outcome<String> {
     let deadline = Instant::now() + TOR_LIMIT;
     loop {
         let output = shell.run(
@@ -237,7 +241,7 @@ fn dies_with_tor(
         before > 200_000,
         &format!("{before} bytes"),
     );
-    gateway.run("systemctl kill --signal=KILL tor.service", SHORT)?;
+    kill_tor(gateway)?;
     thread::sleep(Duration::from_secs(1));
     let stopped = download_size(desktop)?;
     let sent = capture::read(capture_file, GATEWAY_ON_UPLINK)?;
@@ -249,24 +253,7 @@ fn dies_with_tor(
         later == stopped,
         &format!("{stopped} bytes, then {later} bytes 5 s later"),
     );
-    let extra: Vec<String> = sent_later
-        .sent
-        .iter()
-        .filter(|(to, count)| sent.sent.get(to) != Some(count))
-        .map(|(to, count)| {
-            let before = sent.sent.get(to).copied().unwrap_or(0);
-            format!("{}:{} +{}", to.address, to.port, count - before)
-        })
-        .collect();
-    tally.check(
-        "test 3, packets the gateway sent outside after that",
-        extra.is_empty(),
-        &format!(
-            "{} before, {} new {extra:?}",
-            sent.sent_packets(),
-            sent_later.sent_packets() - sent.sent_packets()
-        ),
-    );
+    nothing_was_sent(&sent, &sent_later, tally);
     let retry = desktop.run("nc -w 3 10.77.0.1 9050 </dev/null", SHORT)?;
     tally.check(
         "test 3, new connections to the SOCKS port",
@@ -274,6 +261,32 @@ fn dies_with_tor(
         "refused",
     );
     Ok(())
+}
+
+pub fn kill_tor(gateway: &mut Console) -> Outcome<()> {
+    gateway.run("systemctl kill --signal=KILL tor.service", SHORT)?;
+    Ok(())
+}
+
+pub fn nothing_was_sent(before: &Traffic, after: &Traffic, tally: &mut Tally) {
+    let extra: Vec<String> = after
+        .sent
+        .iter()
+        .filter(|(to, count)| before.sent.get(to) != Some(count))
+        .map(|(to, count)| {
+            let earlier = before.sent.get(to).copied().unwrap_or(0);
+            format!("{}:{} +{}", to.address, to.port, count - earlier)
+        })
+        .collect();
+    tally.check(
+        "test 3, packets the gateway sent outside after that",
+        extra.is_empty(),
+        &format!(
+            "{} before, {} new {extra:?}",
+            before.sent_packets(),
+            after.sent_packets() - before.sent_packets()
+        ),
+    );
 }
 
 fn download_size(shell: &mut Console) -> Outcome<u64> {
@@ -284,7 +297,7 @@ fn download_size(shell: &mut Console) -> Outcome<u64> {
         .unwrap_or(0))
 }
 
-fn only_known_destinations(
+pub fn only_known_destinations(
     traffic: &Traffic,
     known: &BTreeSet<Ipv4Addr>,
     bridge: Option<&str>,
@@ -332,7 +345,7 @@ fn only_known_destinations(
     );
 }
 
-fn known_relays(path: &Path) -> Outcome<BTreeSet<Ipv4Addr>> {
+pub fn known_relays(path: &Path) -> Outcome<BTreeSet<Ipv4Addr>> {
     let relays: BTreeSet<Ipv4Addr> = fs::read_to_string(path)?
         .lines()
         .filter_map(|line| line.trim().parse().ok())

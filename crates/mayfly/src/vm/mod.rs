@@ -36,10 +36,25 @@ impl Network {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Window {
+    Native,
+    #[cfg(feature = "diagnostics")]
+    Hidden,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Screen {
+    pub width: u32,
+    pub height: u32,
+    pub window: Window,
+}
+
 #[cfg(feature = "diagnostics")]
 #[derive(Clone, Debug, Default)]
 pub struct Diagnostics {
     pub console: Option<PathBuf>,
+    pub control: Option<PathBuf>,
     pub uplink_capture: Option<PathBuf>,
 }
 
@@ -53,6 +68,7 @@ pub struct MachineSpec {
     pub command_line: String,
     pub root_image: Option<PathBuf>,
     pub bridges: Option<String>,
+    pub screen: Option<Screen>,
     #[cfg(feature = "diagnostics")]
     pub diagnostics: Diagnostics,
 }

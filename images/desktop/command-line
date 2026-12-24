@@ -1,0 +1,1 @@
+systemd.volatile=overlay ipv6.disable=1 quiet loglevel=3 systemd.show_status=no systemd.log_target=journal rd.systemd.show_status=no init_on_alloc=1 slab_nomerge randomize_kstack_offset=on vsyscall=none oops=panic panic=1 vt.global_cursor_default=0 consoleblank=0

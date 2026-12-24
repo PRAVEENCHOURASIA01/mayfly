@@ -61,3 +61,46 @@ The gateway uses the signed Tor Expert Bundle instead of Debian's `tor` package.
 ## 15. Build arm64 images locally in a Debian machine
 
 `scripts/builder.sh` runs a Debian 13 machine under QEMU on the development Mac, for quick image changes. CI builds remain the only source of released images.
+
+## 16. Judge the ping control by the socket QEMU uses
+
+The first version of the check in decision 13 ran the host's `ping` program, which has privileges that QEMU lacks. On one CI runner `ping` worked and QEMU's ping did not, so the control failed. The check now opens the same unprivileged ping socket as QEMU. CI also allows that socket, so the probe runs wherever the network lets it.
+
+## 17. Desktop programs
+
+| Purpose | Program | Reason |
+| --- | --- | --- |
+| Window manager | labwc | Required: floating windows on Wayland |
+| Panel | Waybar | Shows open windows and starts the program list |
+| Program list | fuzzel | Small and works with the keyboard |
+| Terminal | foot | Small and native to Wayland |
+| Files, text, archives | Thunar, Mousepad, Xarchiver | They share the GTK 3 libraries, so they add little size |
+| PDF, images | zathura, imv | Small, and each runs under an AppArmor profile without network access |
+
+The desktop is drawn with wlroots' software renderer, because the machine has no graphics card to share with the host.
+
+## 18. Install Tor Browser in its packaged mode
+
+An empty file named `is-packaged-app` next to the browser is the Tor Project's own switch for system packages. The browser then keeps its profile in the home folder, so its program files stay on the verified read-only disk and belong to root. Every other file is the signed download. The desktop test hashes them inside the running machine and compares the result with the signed archive.
+
+`TOR_PROVIDER=none`, `TOR_SOCKS_HOST` and `TOR_SOCKS_PORT` are the browser's own settings for using an existing SOCKS port. With them it starts no Tor process of its own, and it still sends a separate SOCKS user name for each site.
+
+## 19. No setuid programs and no default route
+
+Every setuid and setgid bit is removed when an image is built, and the session runs with `NoNewPrivileges`. The desktop has no default route and no name server, so a program that ignores the SOCKS settings fails at once.
+
+## 20. Our own AppArmor profiles only
+
+Debian's `apparmor` package ships profiles for about seventy programs that the desktop does not have. They are removed. Two profiles remain: one for Tor Browser, one for the PDF and image viewers.
+
+## 21. Refuse a damaged release history
+
+The host program remembers the newest release number it has accepted. If that record is unreadable, it reports an error instead of starting again from nothing, because a fresh start would accept an old release.
+
+## 22. Name the modules in the startup disk
+
+mkosi's default list left out the CRC32C module that erofs needs with Debian's standard kernel, and the desktop stopped during boot. The list is now explicit. It also includes the processor's SHA-256 instructions, which dm-verity uses for every block it reads.
+
+## 23. Two compression levels
+
+Released images use zstd level 15. `MAYFLY_QUICK_IMAGE=1` uses level 1, which cuts a local build from more than five minutes to under one. CI uses the quick level on each push. Image sizes are only reported from full builds.

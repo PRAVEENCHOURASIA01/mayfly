@@ -1,0 +1,41 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+profile mayfly-viewers /usr/bin/{zathura,imv-wayland} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/dconf>
+  include <abstractions/dri-common>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/gtk>
+  include <abstractions/mesa>
+  include <abstractions/wayland>
+  include <abstractions/dbus-session-strict>
+
+  deny network inet,
+  deny network inet6,
+  deny capability,
+  network unix,
+  signal (receive) peer=unconfined,
+  unix (send, receive, connect) type=stream,
+
+  /usr/bin/zathura mr,
+  /usr/bin/imv-wayland mr,
+  /etc/** r,
+  /usr/share/** r,
+  /home/user/ r,
+  owner /home/user/** r,
+  /opt/tor-browser/Browser/browser/chrome/icons/** r,
+  /tmp/ r,
+  owner /tmp/** r,
+  owner /home/user/.local/share/zathura/ rw,
+  owner /home/user/.local/share/zathura/** rwk,
+  owner /home/user/.cache/** rwk,
+  owner /dev/shm/** rw,
+  owner @{run}/user/1000/** rw,
+  owner @{PROC}/@{pid}/** r,
+  @{sys}/devices/** r,
+  / r,
+  deny /dev/udmabuf rw,
+  deny /var/cache/fontconfig/{,**} w,
+}

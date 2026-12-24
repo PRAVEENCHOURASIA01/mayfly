@@ -29,3 +29,6 @@ lto = "fat"
 codegen-units = 1
 strip = "symbols"
 panic = "abort"
+
+[profile.dev.package.sha2]
+opt-level = 3

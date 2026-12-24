@@ -1,0 +1,5 @@
+enable systemd-networkd.service
+enable apparmor.service
+enable home.mount
+enable mayfly-session.service
+disable *

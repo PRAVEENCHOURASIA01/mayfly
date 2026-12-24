@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tor Browser
+Exec=/opt/tor-browser/Browser/start-tor-browser --detach %u
+Icon=/opt/tor-browser/Browser/browser/chrome/icons/default/default128.png
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=Tor Browser

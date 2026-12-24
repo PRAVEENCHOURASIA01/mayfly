@@ -39,7 +39,7 @@ native_test() {
 }
 
 lint_shell() {
-    git ls-files -co --exclude-standard '*.sh' | xargs shellcheck
+    git ls-files -co --exclude-standard '*.sh' '*.chroot' | xargs shellcheck
 }
 
 start format cargo fmt --all --check

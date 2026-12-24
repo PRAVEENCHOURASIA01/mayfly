@@ -237,8 +237,10 @@ fn machine(kit: &Path, network: Network, command_line: String, console: &Path) -
         command_line,
         root_image: None,
         bridges: None,
+        screen: None,
         diagnostics: Diagnostics {
             console: Some(console.to_owned()),
+            control: None,
             uplink_capture: None,
         },
     }

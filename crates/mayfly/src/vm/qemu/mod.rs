@@ -8,7 +8,7 @@ use std::process::{Child, Command, Stdio};
 
 use super::{Hypervisor, Machine, MachineSpec, Role, VmError};
 use crate::host::accelerator::Accelerator;
-use crate::host::{Arch, Host, dumps};
+use crate::host::{Arch, Host, System, dumps};
 
 pub use features::Features;
 
@@ -21,6 +21,7 @@ pub enum Execution {
 #[derive(Clone, Debug)]
 pub struct QemuBackend {
     pub binary: PathBuf,
+    pub system: System,
     pub arch: Arch,
     pub execution: Execution,
     pub features: Features,
@@ -32,6 +33,7 @@ impl QemuBackend {
         let features = Features::probe(&binary)?;
         Ok(QemuBackend {
             binary,
+            system: host.system,
             arch: host.arch,
             execution,
             features,

@@ -58,6 +58,9 @@ pub fn examine() -> Report {
             checks::virtualization(host),
             checks::qemu(host),
             checks::memory(),
+            checks::disk(),
+            checks::swap(),
+            checks::screen(),
         ],
     )
 }
@@ -103,7 +106,16 @@ mod tests {
     fn examining_this_host_reports_every_check_once() {
         let report = examine();
         let ids: Vec<_> = report.checks.iter().map(|check| check.id).collect();
-        assert_eq!(ids, ["platform", "virtualization", "qemu", "memory"]);
+        let expected = [
+            "platform",
+            "virtualization",
+            "qemu",
+            "memory",
+            "disk",
+            "swap",
+            "screen",
+        ];
+        assert_eq!(ids, expected);
         assert!(report.checks.iter().all(|check| !check.detail.is_empty()));
     }
 }

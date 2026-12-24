@@ -1,10 +1,13 @@
 mod capture;
+mod commands;
 mod control;
+mod cycles;
 mod desktop;
 mod gateway;
 mod isolation;
 mod marker;
 mod pair;
+mod program;
 mod shell;
 mod signatures;
 mod support;
@@ -13,7 +16,7 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: vmtests isolation <testkit> [--hold]\n       vmtests gateway <testkit> <images> <relay-list> [bridge]\n       vmtests desktop <images> <relay-list> <evidence> <memory-in-MiB>\n       vmtests shell <images> <evidence>\n       vmtests marker <images> normal|burn|crash|hold\n       vmtests signatures <signed-images> <public-key> <architecture>";
+const USAGE: &str = "usage: vmtests isolation <testkit> [--hold]\n       vmtests gateway <testkit> <images> <relay-list> [bridge]\n       vmtests desktop <images> <relay-list> <evidence> <memory-in-MiB>\n       vmtests shell <images> <evidence>\n       vmtests marker <home> <public-key> normal|burn|crash|killed\n       vmtests signatures <signed-images> <public-key> <architecture>\n       vmtests commands|crashes <home> <public-key>\n       vmtests cycles <count> <public-key> <home>...";
 
 fn main() -> ExitCode {
     let words: Vec<String> = env::args().skip(1).collect();
@@ -37,10 +40,16 @@ fn main() -> ExitCode {
             Err(error) => Err(error.into()),
         },
         ["shell", images, evidence] => shell::run(&PathBuf::from(images), &PathBuf::from(evidence)),
-        ["marker", images, how] => marker::run(&PathBuf::from(images), how),
+        ["marker", home, key, how] => marker::run(&PathBuf::from(home), &PathBuf::from(key), how),
         ["signatures", folder, key, architecture] => {
             signatures::run(&PathBuf::from(folder), &PathBuf::from(key), architecture)
         }
+        ["commands", home, key] => commands::run(&PathBuf::from(home), &PathBuf::from(key)),
+        ["crashes", home, key] => commands::crashes(&PathBuf::from(home), &PathBuf::from(key)),
+        ["cycles", total, key, homes @ ..] if !homes.is_empty() => match total.parse() {
+            Ok(total) => cycles::run(total, &PathBuf::from(key), homes),
+            Err(error) => Err(error.into()),
+        },
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

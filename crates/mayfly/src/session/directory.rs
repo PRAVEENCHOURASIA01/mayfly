@@ -5,13 +5,17 @@ use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 
+use crate::vm::Role;
+
 const PREFIX: &str = "mayfly-";
+const NAME_DIGITS: usize = 16;
+const LONGEST_NAME: &str = "gateway-channel.sock";
 const LONGEST_SOCKET_PATH: usize = 100;
 
 #[derive(Debug, Error)]
 pub enum DirectoryError {
-    #[error("a private folder could not be created in {parent}: {source}")]
-    Create { parent: PathBuf, source: io::Error },
+    #[error("the private folder {path} could not be created: {source}")]
+    Create { path: PathBuf, source: io::Error },
     #[error("the system did not provide random bytes: {0}")]
     Random(getrandom::Error),
     #[error("{0} is too long to hold a socket; set TMPDIR to a shorter path")]
@@ -25,23 +29,28 @@ pub struct SessionDirectory {
 
 impl SessionDirectory {
     pub fn create() -> Result<Self, DirectoryError> {
-        Self::create_in(&runtime_parent())
+        Self::create_at(Self::choose()?)
     }
 
-    fn create_in(parent: &Path) -> Result<Self, DirectoryError> {
+    pub fn choose() -> Result<PathBuf, DirectoryError> {
+        Self::choose_in(&runtime_parent())
+    }
+
+    fn choose_in(parent: &Path) -> Result<PathBuf, DirectoryError> {
         let mut seed = [0u8; 8];
         getrandom::fill(&mut seed).map_err(DirectoryError::Random)?;
         let path = parent.join(format!("{PREFIX}{:016x}", u64::from_le_bytes(seed)));
-        if path.join("link.sock").as_os_str().len() > LONGEST_SOCKET_PATH {
+        if path.join(LONGEST_NAME).as_os_str().len() > LONGEST_SOCKET_PATH {
             return Err(DirectoryError::TooLong(path));
         }
-        private_builder()
-            .create(&path)
-            .map_err(|source| DirectoryError::Create {
-                parent: parent.to_owned(),
-                source,
-            })?;
-        Ok(SessionDirectory { path })
+        Ok(path)
+    }
+
+    pub fn create_at(path: PathBuf) -> Result<Self, DirectoryError> {
+        match private_builder().create(&path) {
+            Ok(()) => Ok(SessionDirectory { path }),
+            Err(source) => Err(DirectoryError::Create { path, source }),
+        }
     }
 
     pub fn path(&self) -> &Path {
@@ -50,6 +59,14 @@ impl SessionDirectory {
 
     pub fn link(&self) -> PathBuf {
         self.path.join("link.sock")
+    }
+
+    pub fn channel(&self, role: Role) -> PathBuf {
+        self.path.join(format!("{role}-channel.sock"))
+    }
+
+    pub fn remote(&self) -> PathBuf {
+        remote_socket(&self.path)
     }
 }
 
@@ -62,6 +79,21 @@ impl Drop for SessionDirectory {
             );
         }
     }
+}
+
+pub fn remote_socket(folder: &Path) -> PathBuf {
+    folder.join("remote.sock")
+}
+
+pub fn is_session_folder(path: &Path) -> bool {
+    let named = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_prefix(PREFIX))
+        .is_some_and(|rest| {
+            rest.len() == NAME_DIGITS && rest.bytes().all(|byte| byte.is_ascii_hexdigit())
+        });
+    named && path.is_absolute() && fs::symlink_metadata(path).is_ok_and(|facts| facts.is_dir())
 }
 
 fn runtime_parent() -> PathBuf {
@@ -117,7 +149,7 @@ mod tests {
     fn a_path_too_long_for_a_socket_is_refused() {
         let parent = PathBuf::from("/").join("a".repeat(LONGEST_SOCKET_PATH));
         assert!(matches!(
-            SessionDirectory::create_in(&parent),
+            SessionDirectory::choose_in(&parent),
             Err(DirectoryError::TooLong(_))
         ));
     }

@@ -1,14 +1,16 @@
 use std::io::{self, Write};
 use std::path::Path;
-use std::process;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::pair::Pair;
-use crate::support::{Outcome, random_word};
+use mayfly_os::vm::Role;
+use rustix::process::Signal;
 
+use crate::program::{Program, gone};
+use crate::support::{Console, Outcome, random_word};
+
+const BOOT_LIMIT: Duration = Duration::from_secs(40);
 const SHORT: Duration = Duration::from_secs(20);
-const MEMORY: u32 = 1536;
 const PLACES: [&str; 4] = [
     "/home/user/Documents/marker",
     "/tmp/marker",
@@ -16,55 +18,45 @@ const PLACES: [&str; 4] = [
     "/etc/marker",
 ];
 
-pub fn run(images: &Path, how: &str) -> Outcome<bool> {
-    let mut pair = Pair::start(images, MEMORY)?;
-    pair.wait_until_ready()?;
+pub fn run(home: &Path, key: &Path, how: &str) -> Outcome<bool> {
+    let program = Program::new(home, key)?;
+    let mut session = program.up(&[])?;
+    session.wait_for("Desktop: ready", BOOT_LIMIT)?;
+    let folder = session.folder()?;
+    let mut desktop = session.console(Role::Desktop)?;
+    let mut control = session.control()?;
     let marker = format!("mfmarker{:016x}{:016x}", random_word(), random_word());
+    desktop.run("mkdir -p /home/user/Documents", SHORT)?;
     for place in PLACES {
-        pair.desktop_shell
-            .run(&format!("echo {marker} >{place}"), SHORT)?;
+        desktop.run(&format!("echo {marker} >{place}"), SHORT)?;
     }
-    wait_for(&mut pair, "pgrep -x waybar")?;
+    wait_for(&mut desktop, "pgrep -x waybar")?;
     thread::sleep(Duration::from_secs(1));
-    pair.control.press(&["meta_l", "ret"])?;
-    wait_for(&mut pair, "pgrep -x foot")?;
+    control.press(&["meta_l", "ret"])?;
+    wait_for(&mut desktop, "pgrep -x foot")?;
     thread::sleep(Duration::from_secs(1));
-    pair.control.enter(&format!("mkdir {marker}"))?;
-    wait_for(&mut pair, &format!("test -d /home/user/{marker}"))?;
-
-    println!(
-        "MARKER {marker} {} {} {}",
-        process::id(),
-        pair.gateway.process_id(),
-        pair.desktop.process_id()
-    );
+    control.enter(&format!("mkdir {marker}"))?;
+    wait_for(&mut desktop, &format!("test -d /home/user/{marker}"))?;
+    println!("MARKER {marker}");
     io::stdout().flush()?;
+
     match how {
-        "normal" => {
-            pair.desktop_shell.run("systemctl poweroff", SHORT).ok();
-            let deadline = Instant::now() + SHORT;
-            while pair.desktop.is_running()? {
-                if Instant::now() > deadline {
-                    return Err("the desktop did not shut down".into());
-                }
-                thread::sleep(Duration::from_millis(50));
-            }
-            pair.kill()?;
-        }
-        "burn" => {
-            pair.kill()?;
-        }
-        "crash" => process::abort(),
-        "hold" => thread::sleep(Duration::from_secs(60)),
+        "normal" => drop(desktop.run("systemctl poweroff", SHORT)),
+        "burn" => drop(program.run(&["burn"])?),
+        "crash" => session.signal(Signal::ABORT)?,
+        "killed" => session.signal(Signal::KILL)?,
         other => return Err(format!("{other} is not a way to end a session").into()),
     }
-    Ok(true)
+    let stopped = gone(&folder, SHORT)?;
+    let ended = session.finish(SHORT)?;
+    eprintln!("{}", ended.summary());
+    Ok(stopped.is_some())
 }
 
-fn wait_for(pair: &mut Pair, command: &str) -> Outcome<()> {
+fn wait_for(desktop: &mut Console, command: &str) -> Outcome<()> {
     let deadline = Instant::now() + SHORT;
     while Instant::now() < deadline {
-        let output = pair.desktop_shell.run(command, SHORT)?;
+        let output = desktop.run(command, SHORT)?;
         if output.last().is_some_and(|status| status == "status 0") {
             return Ok(());
         }

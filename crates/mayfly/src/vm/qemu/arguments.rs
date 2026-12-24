@@ -42,6 +42,9 @@ pub fn build(backend: &QemuBackend, spec: &MachineSpec) -> Result<Vec<String>, V
     if backend.features.exit_with_parent {
         arguments.option("-run-with", "exit-with-parent=on");
     }
+    if spec.lock_memory {
+        arguments.option("-overcommit", "mem-lock=on");
+    }
     if backend.features.system_call_filter {
         arguments.option(
             "-sandbox",
@@ -62,6 +65,9 @@ pub fn build(backend: &QemuBackend, spec: &MachineSpec) -> Result<Vec<String>, V
         );
     }
     network(&mut arguments, &spec.network)?;
+    if let Some(path) = &spec.channel {
+        channel(&mut arguments, path)?;
+    }
     diagnostics(&mut arguments, spec)?;
     Ok(arguments.0)
 }
@@ -102,8 +108,10 @@ fn screen(arguments: &mut Arguments, system: System, screen: Option<Screen>) {
     };
     let display = match (screen.window, system) {
         (Window::Native, System::Macos) => "cocoa,show-cursor=on,zoom-to-fit=on",
-        (Window::Native, System::Linux) => "gtk,gl=off,show-menubar=off,zoom-to-fit=on",
-        (Window::Native, System::Windows) => "sdl,gl=off",
+        (Window::Native, System::Linux) => {
+            "gtk,gl=off,show-menubar=off,window-close=off,zoom-to-fit=on"
+        }
+        (Window::Native, System::Windows) => "sdl,gl=off,window-close=off",
         #[cfg(feature = "diagnostics")]
         (Window::Hidden, _) => "none",
     };
@@ -131,13 +139,31 @@ fn root_image(arguments: &mut Arguments, path: &Path) -> Result<(), VmError> {
     Ok(())
 }
 
+fn channel(arguments: &mut Arguments, path: &Path) -> Result<(), VmError> {
+    arguments.option(
+        "-chardev",
+        format!("socket,id=channel,server=off,path={}", text(path)?),
+    );
+    arguments.option("-device", "virtio-serial-pci");
+    arguments.option("-device", "virtserialport,chardev=channel,name=mayfly");
+    Ok(())
+}
+
 #[cfg(feature = "diagnostics")]
 fn diagnostics(arguments: &mut Arguments, spec: &MachineSpec) -> Result<(), VmError> {
     match &spec.diagnostics.console {
         Some(path) => {
+            let wait = if spec.diagnostics.start_without_console {
+                "off"
+            } else {
+                "on"
+            };
             arguments.option(
                 "-chardev",
-                format!("socket,id=console,path={},server=on,wait=on", text(path)?),
+                format!(
+                    "socket,id=console,path={},server=on,wait={wait}",
+                    text(path)?
+                ),
             );
             arguments.option("-serial", "chardev:console");
         }
@@ -231,6 +257,8 @@ mod tests {
             root_image: Some(PathBuf::from("/images/root")),
             bridges: None,
             screen: None,
+            channel: Some(PathBuf::from("/run/channel")),
+            lock_memory: false,
             #[cfg(feature = "diagnostics")]
             diagnostics: crate::vm::Diagnostics::default(),
         }
@@ -323,8 +351,31 @@ mod tests {
     fn a_normal_start_records_nothing() {
         for line in [line(gateway()), line(desktop())] {
             assert!(!line.contains("filter-dump"));
-            assert!(!line.contains("-chardev"));
+            assert!(!line.contains("overcommit"));
+            assert_eq!(line.matches("-chardev").count(), 1);
         }
+    }
+
+    #[test]
+    fn the_only_channel_is_a_local_socket_with_one_port() {
+        for line in [line(gateway()), line(desktop())] {
+            assert!(line.contains("socket,id=channel,server=off,path=/run/channel"));
+            assert_eq!(line.matches("virtserialport").count(), 1);
+            let channel = line
+                .split_whitespace()
+                .find(|argument| argument.contains("id=channel"))
+                .unwrap();
+            assert!(!channel.contains("host=") && !channel.contains("port="));
+        }
+    }
+
+    #[test]
+    fn memory_is_locked_only_when_the_host_allows_it() {
+        let backend = backend(Arch::X86_64, Execution::Accelerated(Accelerator::Kvm));
+        let mut spec = spec(desktop());
+        spec.lock_memory = true;
+        let line = build(&backend, &spec).unwrap().join(" ");
+        assert!(line.contains("-overcommit mem-lock=on"));
     }
 
     #[test]

@@ -6,10 +6,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mayfly_os::session::SessionDirectory;
-use mayfly_os::vm::{Diagnostics, Hypervisor, MachineSpec, Network, Role};
+use mayfly_os::vm::{Diagnostics, Hypervisor, MachineSpec, Network, Role, with_shell};
 
 use crate::capture::{self, Traffic};
-use crate::support::{Console, Outcome, Tally, backend, wait_for_socket, with_shell};
+use crate::support::{Console, Outcome, Tally, backend, wait_for_socket};
 
 const TCP: u8 = 6;
 pub const GATEWAY_ON_UPLINK: Ipv4Addr = Ipv4Addr::new(10, 0, 2, 15);
@@ -47,8 +47,11 @@ pub fn run(kit: &Path, images: &Path, relays: &Path, bridge: Option<&str>) -> Ou
         root_image: Some(images.join("gateway.raw")),
         bridges: bridge.map(|name| format!("built-in {name}")),
         screen: None,
+        channel: None,
+        lock_memory: false,
         diagnostics: Diagnostics {
             console: Some(gateway_socket.clone()),
+            start_without_console: false,
             control: None,
             uplink_capture: Some(capture_file.clone()),
         },
@@ -66,8 +69,11 @@ pub fn run(kit: &Path, images: &Path, relays: &Path, bridge: Option<&str>) -> Ou
         root_image: None,
         bridges: None,
         screen: None,
+        channel: None,
+        lock_memory: false,
         diagnostics: Diagnostics {
             console: Some(desktop_socket.clone()),
+            start_without_console: false,
             control: None,
             uplink_capture: None,
         },

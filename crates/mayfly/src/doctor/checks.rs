@@ -1,13 +1,10 @@
-use sysinfo::{MemoryRefreshKind, RefreshKind, System as Machine};
-
 use super::{Check, Status};
+use crate::host::memory as host_memory;
+use crate::host::privacy::{self, Finding};
 use crate::host::{Host, accelerator, qemu};
+use crate::session::size::{Profile, needed};
 
 const GIB: u64 = 1024 * 1024 * 1024;
-const MIB: u64 = 1024 * 1024;
-const GATEWAY_MEMORY: u64 = 512 * MIB;
-const LITE_DESKTOP_MEMORY: u64 = 2 * GIB;
-const FULL_DESKTOP_MEMORY: u64 = 4 * GIB;
 
 pub fn platform(host: Host) -> Check {
     Check {
@@ -66,16 +63,13 @@ pub fn qemu(host: Host) -> Check {
 }
 
 pub fn memory() -> Check {
-    let machine = Machine::new_with_specifics(
-        RefreshKind::nothing().with_memory(MemoryRefreshKind::nothing().with_ram()),
-    );
-    match machine {
-        Ok(machine) => judge_memory(machine.available_memory(), machine.total_memory()),
+    match host_memory::read() {
+        Ok(memory) => judge_memory(memory.available, memory.total),
         Err(error) => Check {
             id: "memory",
             title: "Memory",
             status: Status::Fail,
-            detail: format!("available memory could not be read: {error}"),
+            detail: error,
             remedy: None,
         },
     }
@@ -87,13 +81,13 @@ fn judge_memory(available: u64, total: u64) -> Check {
         gigabytes(available),
         gigabytes(total)
     );
-    let (status, detail, remedy) = if available >= GATEWAY_MEMORY + FULL_DESKTOP_MEMORY {
+    let (status, detail, remedy) = if available >= needed(Profile::Full) {
         (
             Status::Pass,
             format!("{free}, enough for a full session"),
             None,
         )
-    } else if available >= GATEWAY_MEMORY + LITE_DESKTOP_MEMORY {
+    } else if available >= needed(Profile::Lite) {
         (
             Status::Warn,
             format!("{free}, enough for a lite session only"),
@@ -103,12 +97,54 @@ fn judge_memory(available: u64, total: u64) -> Check {
         (
             Status::Fail,
             format!("{free}, too little for any session"),
-            Some("Close other programs. A lite session needs 2.5 GB.".to_owned()),
+            Some("Close other programs. A lite session needs 3 GB.".to_owned()),
         )
     };
     Check {
         id: "memory",
         title: "Memory",
+        status,
+        detail,
+        remedy,
+    }
+}
+
+pub fn disk() -> Check {
+    advise(
+        "disk",
+        "Disk encryption",
+        privacy::disk(),
+        "Turn on full disk encryption. Session memory can reach this disk through swap or sleep.",
+    )
+}
+
+pub fn swap() -> Check {
+    advise(
+        "swap",
+        "Swap",
+        privacy::swap(),
+        "Encrypt swap or turn it off. Session memory can be written there.",
+    )
+}
+
+pub fn screen() -> Check {
+    advise(
+        "screen",
+        "Screen capture",
+        privacy::screen_watchers(),
+        "Quit these programs. They can see everything in a session window.",
+    )
+}
+
+fn advise(id: &'static str, title: &'static str, finding: Finding, remedy: &str) -> Check {
+    let (status, detail, remedy) = match finding {
+        Finding::Safe(detail) => (Status::Pass, detail, None),
+        Finding::AtRisk(detail) => (Status::Warn, detail, Some(remedy.to_owned())),
+        Finding::Unknown(detail) => (Status::Warn, detail, None),
+    };
+    Check {
+        id,
+        title,
         status,
         detail,
         remedy,
@@ -126,14 +162,14 @@ mod tests {
     #[test]
     fn memory_is_judged_against_both_profiles() {
         assert_eq!(judge_memory(8 * GIB, 16 * GIB).status, Status::Pass);
-        assert_eq!(judge_memory(3 * GIB, 16 * GIB).status, Status::Warn);
+        assert_eq!(judge_memory(4 * GIB, 16 * GIB).status, Status::Warn);
         assert_eq!(judge_memory(2 * GIB, 16 * GIB).status, Status::Fail);
     }
 
     #[test]
     fn memory_limits_are_inclusive() {
-        let full = GATEWAY_MEMORY + FULL_DESKTOP_MEMORY;
-        let lite = GATEWAY_MEMORY + LITE_DESKTOP_MEMORY;
+        let full = needed(Profile::Full);
+        let lite = needed(Profile::Lite);
         assert_eq!(judge_memory(full, 16 * GIB).status, Status::Pass);
         assert_eq!(judge_memory(full - 1, 16 * GIB).status, Status::Warn);
         assert_eq!(judge_memory(lite, 16 * GIB).status, Status::Warn);

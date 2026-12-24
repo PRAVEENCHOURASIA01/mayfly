@@ -1,8 +1,6 @@
-use std::collections::BTreeMap;
 use std::fmt;
 use std::net::SocketAddr;
 
-use serde::Deserialize;
 use thiserror::Error;
 
 const LONGEST_LINE: usize = 2048;
@@ -82,24 +80,6 @@ pub enum BridgeError {
     Fingerprint(usize),
     #[error("no bridge lines were given")]
     Empty,
-    #[error("this release has no built-in {0} bridges")]
-    NoBuiltIn(String),
-    #[error("the built-in bridge list is damaged")]
-    BuiltInList,
-}
-
-#[derive(Deserialize)]
-struct BuiltIn {
-    bridges: BTreeMap<String, Vec<String>>,
-}
-
-pub fn built_in(list: &str, name: &str) -> Result<Vec<Bridge>, BridgeError> {
-    let mut list: BuiltIn = serde_json::from_str(list).map_err(|_| BridgeError::BuiltInList)?;
-    let lines = list
-        .bridges
-        .remove(name)
-        .ok_or_else(|| BridgeError::NoBuiltIn(name.to_owned()))?;
-    parse(&lines.join("\n"))
 }
 
 pub fn parse(text: &str) -> Result<Vec<Bridge>, BridgeError> {
@@ -175,6 +155,7 @@ fn allowed(character: char) -> bool {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -249,17 +230,5 @@ mod tests {
             )),
             Err(BridgeError::TooLong(1))
         );
-    }
-
-    #[test]
-    fn built_in_names_come_from_the_signed_bundle() {
-        let list =
-            format!("{{\"recommendedDefault\":\"obfs4\",\"bridges\":{{\"obfs4\":[\"{OBFS4}\"]}}}}");
-        assert_eq!(built_in(&list, "obfs4").unwrap().len(), 1);
-        assert_eq!(
-            built_in(&list, "meek"),
-            Err(BridgeError::NoBuiltIn("meek".to_owned()))
-        );
-        assert_eq!(built_in("[]", "obfs4"), Err(BridgeError::BuiltInList));
     }
 }

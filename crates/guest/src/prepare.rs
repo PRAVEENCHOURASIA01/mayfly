@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::error::Error;
 use std::fs;
@@ -6,7 +6,8 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::bridges::{self, Bridge, Transport};
+use mayfly_channel::bridges::{self, Bridge, Transport};
+use serde::Deserialize;
 
 const CREDENTIAL: &str = "mayfly.bridges";
 const BUILT_IN_LIST: &str = "/usr/lib/mayfly/tor/pluggable_transports/pt_config.json";
@@ -34,12 +35,23 @@ fn requested() -> Result<Vec<Bridge>, Box<dyn Error>> {
     };
     let text = text.trim();
     match text.strip_prefix("built-in ") {
-        Some(name) => Ok(bridges::built_in(
-            &fs::read_to_string(BUILT_IN_LIST)?,
-            name,
-        )?),
+        Some(name) => built_in(&fs::read_to_string(BUILT_IN_LIST)?, name),
         None => Ok(bridges::parse(text)?),
     }
+}
+
+#[derive(Deserialize)]
+struct BuiltIn {
+    bridges: BTreeMap<String, Vec<String>>,
+}
+
+fn built_in(list: &str, name: &str) -> Result<Vec<Bridge>, Box<dyn Error>> {
+    let mut list: BuiltIn = serde_json::from_str(list)?;
+    let lines = list
+        .bridges
+        .remove(name)
+        .ok_or_else(|| format!("this release has no built-in {name} bridges"))?;
+    Ok(bridges::parse(&lines.join("\n"))?)
 }
 
 fn settings(bridges: &[Bridge]) -> String {
@@ -123,5 +135,14 @@ mod tests {
     fn snowflake_may_send_datagrams_but_never_to_private_ranges() {
         let bridges = bridges::parse("snowflake 192.0.2.3:80 url=https://example.com/").unwrap();
         assert!(firewall_rules(&bridges).contains("!= @never_reached meta l4proto udp"));
+    }
+
+    #[test]
+    fn built_in_names_come_from_the_signed_bundle() {
+        let list =
+            r#"{"recommendedDefault":"obfs4","bridges":{"obfs4":["obfs4 1.2.3.4:5 cert=a"]}}"#;
+        assert_eq!(built_in(list, "obfs4").unwrap().len(), 1);
+        assert!(built_in(list, "meek").is_err());
+        assert!(built_in("[]", "obfs4").is_err());
     }
 }

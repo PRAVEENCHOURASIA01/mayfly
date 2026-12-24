@@ -119,12 +119,17 @@ impl Console {
 
     pub fn wait_until_ready(&mut self, limit: Duration) -> Outcome<()> {
         let deadline = Instant::now() + limit;
+        let mut asked = Instant::now();
         while !self.ready.load(Ordering::Acquire) {
             if Instant::now() > deadline {
                 return Err(format!("the {} never offered a shell", self.role).into());
             }
             if self.stuck.load(Ordering::Acquire) {
                 return Err(format!("the {} stopped during boot", self.role).into());
+            }
+            if asked.elapsed() > Duration::from_secs(1) {
+                asked = Instant::now();
+                self.input.write_all(b"\n")?;
             }
             thread::sleep(Duration::from_millis(20));
         }
@@ -195,17 +200,4 @@ impl Tally {
     pub fn passed(&self) -> bool {
         !self.failed
     }
-}
-
-pub fn with_shell(command_line: &str) -> String {
-    let terminal = if cfg!(target_arch = "aarch64") {
-        "ttyAMA0"
-    } else {
-        "ttyS0"
-    };
-    format!(
-        "{} console={terminal} systemd.debug_shell={terminal} systemd.tty.term.{terminal}=dumb \
-         systemd.tty.rows.{terminal}=24 systemd.tty.columns.{terminal}=200",
-        command_line.trim()
-    )
 }

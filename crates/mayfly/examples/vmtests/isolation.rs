@@ -238,8 +238,11 @@ fn machine(kit: &Path, network: Network, command_line: String, console: &Path) -
         root_image: None,
         bridges: None,
         screen: None,
+        channel: None,
+        lock_memory: false,
         diagnostics: Diagnostics {
             console: Some(console.to_owned()),
+            start_without_console: false,
             control: None,
             uplink_capture: None,
         },

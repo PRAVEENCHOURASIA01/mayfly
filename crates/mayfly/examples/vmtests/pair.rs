@@ -1,14 +1,18 @@
 use std::fs;
+use std::io;
 use std::net::{TcpListener, UdpSocket};
+use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use mayfly_os::session::SessionDirectory;
-use mayfly_os::vm::{Diagnostics, Hypervisor, Machine, MachineSpec, Network, Role, Screen, Window};
+use mayfly_os::vm::{
+    Diagnostics, Hypervisor, Machine, MachineSpec, Network, Role, Screen, Window, with_shell,
+};
 
 use crate::control::Control;
-use crate::support::{Console, Outcome, backend, wait_for_socket, with_shell};
+use crate::support::{Console, Outcome, backend, wait_for_socket};
 
 const BOOT_LIMIT: Duration = Duration::from_secs(40);
 pub const SCREEN: Screen = Screen {
@@ -44,13 +48,18 @@ impl Pair {
         let socket = |name: &str| directory.path().join(name);
         let started = Instant::now();
 
+        for role in [Role::Gateway, Role::Desktop] {
+            drain(&directory.channel(role))?;
+        }
         let gateway_console = socket("gateway.sock");
         let mut gateway = backend.start(&machine(
             images,
             Network::Gateway { link: link.clone() },
+            directory.channel(Role::Gateway),
             512,
             Diagnostics {
                 console: Some(gateway_console.clone()),
+                start_without_console: false,
                 control: None,
                 uplink_capture: Some(capture.clone()),
             },
@@ -64,9 +73,11 @@ impl Pair {
         let mut desktop = backend.start(&machine(
             images,
             Network::Desktop { link },
+            directory.channel(Role::Desktop),
             desktop_memory,
             Diagnostics {
                 console: Some(desktop_console.clone()),
+                start_without_console: false,
                 control: Some(desktop_control.clone()),
                 uplink_capture: None,
             },
@@ -103,9 +114,20 @@ impl Pair {
     }
 }
 
+fn drain(path: &Path) -> Outcome<()> {
+    let listener = UnixListener::bind(path)?;
+    thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            io::copy(&mut stream, &mut io::sink()).ok();
+        }
+    });
+    Ok(())
+}
+
 fn machine(
     images: &Path,
     network: Network,
+    channel: PathBuf,
     memory_mib: u32,
     diagnostics: Diagnostics,
 ) -> Outcome<MachineSpec> {
@@ -121,6 +143,8 @@ fn machine(
         root_image: Some(images.join(format!("{role}.raw"))),
         bridges: None,
         screen: (role == Role::Desktop).then_some(SCREEN),
+        channel: Some(channel),
+        lock_memory: false,
         diagnostics,
     })
 }

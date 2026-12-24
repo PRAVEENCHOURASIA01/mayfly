@@ -1,10 +1,12 @@
 mod arguments;
 mod features;
 mod lifetime;
+pub mod locking;
 
+use std::fmt;
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStderr, Command, Stdio};
 
 use super::{Hypervisor, Machine, MachineSpec, Role, VmError};
 use crate::host::accelerator::Accelerator;
@@ -16,6 +18,15 @@ pub use features::Features;
 pub enum Execution {
     Accelerated(Accelerator),
     Emulated,
+}
+
+impl fmt::Display for Execution {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Execution::Accelerated(accelerator) => accelerator.fmt(f),
+            Execution::Emulated => f.write_str("emulated"),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -54,7 +65,8 @@ impl Hypervisor for QemuBackend {
             .args(arguments)
             .stdin(stdin)
             .stdout(Stdio::null())
-            .stderr(Stdio::inherit());
+            .stderr(Stdio::piped());
+        lifetime::separate(&mut command);
         if !self.features.exit_with_parent {
             lifetime::tie(&mut command).map_err(|source| VmError::Start { role, source })?;
         }
@@ -84,6 +96,10 @@ impl Machine for QemuMachine {
 
     fn process_id(&self) -> u32 {
         self.child.id()
+    }
+
+    fn messages(&mut self) -> Option<ChildStderr> {
+        self.child.stderr.take()
     }
 
     fn is_running(&mut self) -> Result<bool, VmError> {

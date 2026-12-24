@@ -8,9 +8,9 @@ use mayfly_os::release::{
     TrustedKeys, VerifiedMachine,
 };
 use mayfly_os::session::SessionDirectory;
-use mayfly_os::vm::{Diagnostics, Hypervisor, Machine, MachineSpec, Network, Role};
+use mayfly_os::vm::{Diagnostics, Hypervisor, Machine, MachineSpec, Network, Role, with_shell};
 
-use crate::support::{Console, Outcome, Tally, backend, random_word, wait_for_socket, with_shell};
+use crate::support::{Console, Outcome, Tally, backend, random_word, wait_for_socket};
 
 const BOOT_LIMIT: Duration = Duration::from_secs(15);
 
@@ -89,7 +89,7 @@ pub fn run(folder: &Path, key: &Path, architecture: &str) -> Outcome<bool> {
     Ok(tally.passed())
 }
 
-fn flip_random_byte(path: &Path, position: Option<u64>) -> Outcome<u64> {
+pub fn flip_random_byte(path: &Path, position: Option<u64>) -> Outcome<u64> {
     let mut file = OpenOptions::new().read(true).write(true).open(path)?;
     let position = position.unwrap_or(random_word() % file.metadata()?.len());
     let mut byte = [0u8];
@@ -116,8 +116,11 @@ fn boots(files: &VerifiedMachine) -> Outcome<bool> {
         root_image: Some(files.image.clone()),
         bridges: None,
         screen: None,
+        channel: None,
+        lock_memory: false,
         diagnostics: Diagnostics {
             console: Some(console_path.clone()),
+            start_without_console: false,
             control: None,
             uplink_capture: None,
         },

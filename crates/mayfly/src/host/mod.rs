@@ -1,5 +1,7 @@
 pub mod accelerator;
 pub mod dumps;
+pub mod memory;
+pub mod privacy;
 pub mod qemu;
 
 use serde::Serialize;

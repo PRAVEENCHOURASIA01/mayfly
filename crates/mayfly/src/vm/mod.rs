@@ -3,6 +3,7 @@ pub mod qemu;
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
+use std::process::ChildStderr;
 
 use thiserror::Error;
 
@@ -50,12 +51,37 @@ pub struct Screen {
     pub window: Window,
 }
 
+impl Screen {
+    pub fn standard(window: Window) -> Self {
+        Screen {
+            width: 1440,
+            height: 900,
+            window,
+        }
+    }
+}
+
 #[cfg(feature = "diagnostics")]
 #[derive(Clone, Debug, Default)]
 pub struct Diagnostics {
     pub console: Option<PathBuf>,
+    pub start_without_console: bool,
     pub control: Option<PathBuf>,
     pub uplink_capture: Option<PathBuf>,
+}
+
+#[cfg(feature = "diagnostics")]
+pub fn with_shell(command_line: &str) -> String {
+    let terminal = if cfg!(target_arch = "aarch64") {
+        "ttyAMA0"
+    } else {
+        "ttyS0"
+    };
+    format!(
+        "{} console={terminal} systemd.debug_shell={terminal} systemd.tty.term.{terminal}=dumb \
+         systemd.tty.rows.{terminal}=24 systemd.tty.columns.{terminal}=200",
+        command_line.trim()
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -69,6 +95,8 @@ pub struct MachineSpec {
     pub root_image: Option<PathBuf>,
     pub bridges: Option<String>,
     pub screen: Option<Screen>,
+    pub channel: Option<PathBuf>,
+    pub lock_memory: bool,
     #[cfg(feature = "diagnostics")]
     pub diagnostics: Diagnostics,
 }
@@ -90,6 +118,7 @@ pub trait Hypervisor {
 pub trait Machine: fmt::Debug + Send {
     fn role(&self) -> Role;
     fn process_id(&self) -> u32;
+    fn messages(&mut self) -> Option<ChildStderr>;
     fn is_running(&mut self) -> Result<bool, VmError>;
     fn kill(&mut self) -> Result<(), VmError>;
 }

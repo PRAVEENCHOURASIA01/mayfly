@@ -9,3 +9,12 @@ LinkLocalAddressing=no
 LLMNR=no
 MulticastDNS=no
 ConfigureWithoutCarrier=yes
+
+[RoutingPolicyRule]
+Family=ipv4
+FirewallMark=77
+Table=77
+
+[Route]
+Gateway=10.77.0.1
+Table=77

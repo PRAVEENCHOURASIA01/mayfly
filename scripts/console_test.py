@@ -176,6 +176,10 @@ def compare(terminal, checks, title):
     checks.check(f"{title} equals `mayfly status --json`", bool(seen) and not missing, f"{len(seen)} values" if not missing else f"missing {missing}\n{terminal.screen()}")
 
 
+def passed_at(screen):
+    return set(re.findall(r"(\d\d:\d\d:\d\d)  Isolation: passed", screen))
+
+
 def whole_life(checks):
     terminal = Terminal("life", [])
     try:
@@ -195,9 +199,9 @@ def whole_life(checks):
         page = terminal.wait(lambda s: "Its signature and hashes" in words(s), 3)
         checks.check("enter opens the evidence", "connections to itself" in words(page))
         terminal.press("Escape")
-        probes = terminal.screen().count("Isolation: passed")
+        probes = passed_at(terminal.wait(lambda s: "┌ log" in s, 3))
         terminal.press("L")
-        terminal.wait(lambda s: s.count("Isolation: passed") > probes, 25)
+        terminal.wait(lambda s: passed_at(s) - probes, 25)
         checks.check("L runs the leak test", True)
         old = terminal.machines()()
         terminal.press("n")

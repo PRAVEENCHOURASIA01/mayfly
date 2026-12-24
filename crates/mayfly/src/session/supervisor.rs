@@ -190,6 +190,12 @@ impl Supervisor {
             _claim: claim,
         };
         supervisor.start_desktop()?;
+        if supervisor.plan.window == Window::Native {
+            supervisor.shared.change().notice(
+                Level::Info,
+                "The desktop opens in a small window. Make it as large as you like, or start with --full-screen.",
+            );
+        }
         Ok(supervisor)
     }
 

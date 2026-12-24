@@ -1,2 +1,3 @@
+wlr-randr --output Virtual-1 --custom-mode 1440x900
 swaybg --color 14101c --image /usr/share/mayfly/wing.svg --mode fill &
 waybar &

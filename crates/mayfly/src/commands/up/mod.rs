@@ -26,6 +26,7 @@ pub struct Options {
     pub allow_emulation: bool,
     pub allow_older_release: bool,
     pub keep_on_sleep: bool,
+    pub full_screen: bool,
     pub plain: bool,
     pub no_anim: bool,
     pub theme: Option<ThemeName>,
@@ -79,7 +80,7 @@ fn plan(options: &Options) -> Result<Plan, CommandError> {
         bridge: bridge::resolve(&home, options.bridge)?,
         qemu: program.path,
         execution,
-        window: window(),
+        window: window(options.full_screen),
         keep_on_sleep: options.keep_on_sleep,
         home,
     })
@@ -97,15 +98,23 @@ fn fit(lite: bool) -> Result<Size, String> {
 }
 
 #[cfg(feature = "diagnostics")]
-fn window() -> Window {
+fn window(full_screen: bool) -> Window {
     if std::env::var_os("MAYFLY_TEST_HIDDEN").is_some() {
         Window::Hidden
     } else {
-        Window::Native
+        visible(full_screen)
     }
 }
 
 #[cfg(not(feature = "diagnostics"))]
-fn window() -> Window {
-    Window::Native
+fn window(full_screen: bool) -> Window {
+    visible(full_screen)
+}
+
+fn visible(full_screen: bool) -> Window {
+    if full_screen {
+        Window::FullScreen
+    } else {
+        Window::Native
+    }
 }

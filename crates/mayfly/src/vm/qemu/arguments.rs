@@ -109,20 +109,23 @@ fn screen(arguments: &mut Arguments, system: System, screen: Option<Screen>) {
         arguments.option("-display", "none");
         return;
     };
-    let display = match (screen.window, system) {
-        (Window::Native, System::Macos) => "cocoa,show-cursor=on,zoom-to-fit=on",
-        (Window::Native, System::Linux) => {
+    let kind = match system {
+        System::Macos => "cocoa,show-cursor=on,zoom-to-fit=on",
+        System::Linux | System::Windows => {
             "gtk,gl=off,show-menubar=off,window-close=off,zoom-to-fit=on"
         }
-        (Window::Native, System::Windows) => "sdl,gl=off,window-close=off",
+    };
+    let display = match screen.window {
+        Window::Native => kind.to_owned(),
+        Window::FullScreen => format!("{kind},full-screen=on"),
         #[cfg(feature = "diagnostics")]
-        (Window::Hidden, _) => "none",
+        Window::Hidden => "none".to_owned(),
     };
     arguments.option("-display", display);
     arguments.option(
         "-device",
         format!(
-            "virtio-gpu-pci,edid=on,xres={},yres={}",
+            "virtio-gpu-pci,edid=off,xres={},yres={}",
             screen.width, screen.height
         ),
     );
@@ -393,10 +396,21 @@ mod tests {
             let mut backend = backend(Arch::Arm64, Execution::Accelerated(Accelerator::Hvf));
             backend.system = system;
             let line = build(&backend, &spec).unwrap().join(" ");
-            assert!(line.contains("virtio-gpu-pci,edid=on,xres=1440,yres=900"));
+            assert!(line.contains("virtio-gpu-pci,edid=off,xres=1440,yres=900"));
             for forbidden in ["vdagent", "audio", "usb", "vnc", "spice", "-display none"] {
                 assert!(!line.contains(forbidden), "{forbidden} is present");
             }
+        }
+    }
+
+    #[test]
+    fn full_screen_is_used_only_when_asked_for() {
+        let backend = backend(Arch::Arm64, Execution::Accelerated(Accelerator::Hvf));
+        for (window, wanted) in [(Window::Native, false), (Window::FullScreen, true)] {
+            let mut spec = spec(desktop());
+            spec.screen = Some(Screen::standard(window));
+            let line = build(&backend, &spec).unwrap().join(" ");
+            assert_eq!(line.contains(",full-screen=on"), wanted);
         }
     }
 

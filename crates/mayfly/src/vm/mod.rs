@@ -40,6 +40,7 @@ impl Network {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Window {
     Native,
+    FullScreen,
     #[cfg(feature = "diagnostics")]
     Hidden,
 }

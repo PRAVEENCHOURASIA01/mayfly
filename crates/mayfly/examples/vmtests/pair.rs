@@ -15,11 +15,14 @@ use crate::control::Control;
 use crate::support::{Console, Outcome, backend, wait_for_socket};
 
 const BOOT_LIMIT: Duration = Duration::from_secs(40);
-pub const SCREEN: Screen = Screen {
-    width: 1440,
-    height: 900,
-    window: Window::Hidden,
-};
+
+pub fn screen() -> Screen {
+    Screen::standard(if std::env::var_os("MAYFLY_TEST_WINDOW").is_some() {
+        Window::Native
+    } else {
+        Window::Hidden
+    })
+}
 
 #[derive(Debug)]
 pub struct Pair {
@@ -142,7 +145,7 @@ fn machine(
         command_line: with_shell(&command_line),
         root_image: Some(images.join(format!("{role}.raw"))),
         bridges: None,
-        screen: (role == Role::Desktop).then_some(SCREEN),
+        screen: (role == Role::Desktop).then(screen),
         channel: Some(channel),
         lock_memory: false,
         diagnostics,

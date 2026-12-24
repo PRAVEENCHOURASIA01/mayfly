@@ -3,6 +3,7 @@ mod features;
 mod lifetime;
 pub mod locking;
 mod secrets;
+mod window;
 
 use std::fmt;
 use std::io::Write;
@@ -66,6 +67,7 @@ impl Hypervisor for QemuBackend {
             .stdin(stdin)
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
+        window::prepare(self.system, spec, &mut command).map_err(failed)?;
         lifetime::separate(&mut command);
         if !self.features.exit_with_parent {
             lifetime::tie(&mut command).map_err(failed)?;

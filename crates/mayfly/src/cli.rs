@@ -39,6 +39,11 @@ enum Command {
         bridge: Option<bridge::Choice>,
         #[arg(long, help = "Keep the session when this computer sleeps")]
         keep_on_sleep: bool,
+        #[arg(
+            long,
+            help = "Open the desktop on the whole screen instead of in a window"
+        )]
+        full_screen: bool,
         #[arg(long, help = "Run very slowly when hardware virtualization is missing")]
         allow_emulation: bool,
         #[arg(
@@ -157,6 +162,7 @@ fn dispatch(command: Command) -> Outcome {
             lite,
             bridge,
             keep_on_sleep,
+            full_screen,
             allow_emulation,
             allow_older_release,
             plain,
@@ -168,6 +174,7 @@ fn dispatch(command: Command) -> Outcome {
             allow_emulation,
             allow_older_release,
             keep_on_sleep,
+            full_screen,
             plain,
             no_anim,
             theme,

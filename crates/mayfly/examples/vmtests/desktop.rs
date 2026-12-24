@@ -1,13 +1,16 @@
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
+
+use mayfly_os::vm::Window;
 
 use crate::capture;
 use crate::gateway::{
     GATEWAY_ON_UPLINK, bootstrap, kill_tor, known_relays, nothing_was_sent, only_known_destinations,
 };
-use crate::pair::Pair;
+use crate::pair::{Pair, screen};
 use crate::support::{Outcome, Tally};
 
 const REACH: &str = include_str!("../../../../testkit/desktop-checks/reach.py");
@@ -21,6 +24,7 @@ const LOCAL_PAGE: &str = "data:text/html,size";
 const FRESH_STARTS: usize = 8;
 const PROBES: usize = 36;
 const CONTROLS: [&str; 3] = ["control-socks", "control-gateway-arp", "control-raw-tcp"];
+const TIME_TO_REACT: Duration = Duration::from_secs(2);
 const SHORT: Duration = Duration::from_secs(20);
 const LONG: Duration = Duration::from_secs(100);
 const AS_USER: &str = "setpriv --reuid user --regid user --init-groups env -i HOME=/home/user \
@@ -48,6 +52,9 @@ pub fn run(images: &Path, relays: &Path, evidence: &Path, memory: u32) -> Outcom
     pair.desktop_shell.install("/tmp/reach.py", REACH)?;
     pair.desktop_shell.install("/tmp/browser.py", BROWSER)?;
     pair.desktop_shell.install("/tmp/identity.sh", IDENTITY)?;
+    if cfg!(target_os = "linux") && screen().window == Window::Native {
+        window_can_change(&mut tally)?;
+    }
     for line in pair.desktop_shell.run("sh /tmp/identity.sh", SHORT)? {
         println!("{line}");
     }
@@ -73,6 +80,37 @@ pub fn run(images: &Path, relays: &Path, evidence: &Path, memory: u32) -> Outcom
     let traffic = capture::read(&pair.capture, GATEWAY_ON_UPLINK)?;
     only_known_destinations(&traffic, &known, None, &mut tally);
     Ok(tally.passed())
+}
+
+fn window_can_change(tally: &mut Tally) -> Outcome<()> {
+    let ask = |words: &[&str]| -> Outcome<String> {
+        let answer = Command::new("xdotool").args(words).output()?;
+        Ok(String::from_utf8(answer.stdout)?)
+    };
+    let found = ask(&["search", "--onlyvisible", "--name", "mayfly-desktop"])?;
+    let window = found.trim();
+    let size = || -> Outcome<Vec<u32>> {
+        Ok(ask(&["getwindowgeometry", "--shell", window])?
+            .lines()
+            .filter_map(|line| line.strip_prefix("WIDTH=").or(line.strip_prefix("HEIGHT=")))
+            .filter_map(|number| number.parse().ok())
+            .collect())
+    };
+    let opened = size()?;
+    tally.check(
+        "the window opens large enough to read",
+        matches!(opened[..], [width, height] if width >= 960 && height >= 600),
+        &format!("{opened:?}"),
+    );
+    ask(&["windowsize", "--sync", window, "1300", "760"])?;
+    let larger = size()?;
+    tally.check(
+        "the window can be made larger",
+        larger == [1300, 760],
+        &format!("{larger:?}"),
+    );
+    thread::sleep(TIME_TO_REACT);
+    Ok(())
 }
 
 fn wait_for_desktop(pair: &mut Pair) -> Outcome<Option<Duration>> {

@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 import tomllib
+import uuid
 from pathlib import Path
 from urllib.parse import quote
 
@@ -84,6 +85,8 @@ def main():
         },
         "components": sorted(parts, key=lambda part: part["bom-ref"]),
     }
+    name = uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(bill, sort_keys=True))
+    bill["serialNumber"] = f"urn:uuid:{name}"
     target.write_text(json.dumps(bill, indent=1) + "\n")
 
 

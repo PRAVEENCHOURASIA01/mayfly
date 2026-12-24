@@ -1,4 +1,5 @@
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,8 @@ PROGRAMS = {
 }
 PARTS = [f"{machine}.{part}" for machine in ("gateway", "desktop") for part in ("raw", "vmlinuz", "initrd")]
 LARGEST_ASSET = 2 * 1024**3
+LARGEST_SBOM = 16 * 1024**2
+SBOM_FIELDS = ("bomFormat", "specVersion", "serialNumber")
 
 
 def run(script, *words):
@@ -24,6 +27,12 @@ def program(found, target):
     if len(matches) != 1:
         raise SystemExit(f"FAIL  {len(matches)} programs for {target}")
     return matches[0]
+
+
+def check_sbom(path):
+    missing = [field for field in SBOM_FIELDS if not json.loads(path.read_text()).get(field)]
+    if missing or path.stat().st_size > LARGEST_SBOM:
+        raise SystemExit(f"FAIL  GitHub would not attest {path.name}: {', '.join(missing) or 'it is too large'}")
 
 
 def gather(found, release, arch, version, serial):
@@ -40,7 +49,9 @@ def gather(found, release, arch, version, serial):
             (folder / name).unlink()
         for path in sorted(folder.iterdir()):
             shutil.move(path, release / f"{arch}-{path.name}")
-    run("make_sbom.py", images, arch, version, release / f"{arch}-sbom.cdx.json")
+    sbom = release / f"{arch}-sbom.cdx.json"
+    run("make_sbom.py", images, arch, version, sbom)
+    check_sbom(sbom)
 
 
 def main():

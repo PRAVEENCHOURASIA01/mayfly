@@ -41,13 +41,13 @@ The gateway offers four SOCKS ports on the private link. Each port isolates circ
 
 The firewall drops everything by default. Only the `tor` user may open connections, and never to private ranges or the host. Bridges that must look up names may reach QEMU's name server, and Snowflake and conjure may send UDP. Those rules are added only when such a bridge is chosen.
 
-Bridge lines reach the gateway through QEMU's `fw_cfg` device, read from a pipe, so they never appear in the process list or in a file. The guest program checks every line before it writes the Tor settings.
+Bridge lines reach the gateway through QEMU's `fw_cfg` device, read from a pipe, so they never appear in the process list or in a file. Windows has no such pipe, so there they are [a file in the session's folder](DECISIONS.md#43-bridge-lines-are-a-file-in-the-sessions-folder-on-windows). The guest program checks every line before it writes the Tor settings.
 
 If the firewall fails to load, the network and the Tor software do not start.
 
 ## Desktop
 
-The desktop starts labwc as the user `user` on a virtual screen of 1440 by 900. Host name, user name, locale, time zone and machine ID are the same for everyone. It has no setuid programs, no `sudo`, no listening services, no default route and no name server.
+The desktop starts labwc as the user `user` on a virtual screen of 1440 by 900. The window on the host scales that picture and [does not change it](DECISIONS.md#41-every-desktop-has-the-same-screen-whatever-window-it-is-in). Host name, user name, locale, time zone and machine ID are the same for everyone. It has no setuid programs, no `sudo`, no listening services, no default route and no name server.
 
 | Place | Kind | Limit |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Each machine has one virtio-serial port to the host program. The protocol is ver
 | This computer goes to sleep | The session ends, unless `--keep-on-sleep` was given |
 | Ctrl+C | A warning about unsaved work. A second press within five seconds burns the session |
 | Terminal closes, or the program is told to stop | The session burns at once |
-| `mayfly` itself is killed | QEMU notices and stops. The next start removes the session's folder |
+| `mayfly` itself is killed | QEMU notices and stops. On Windows, a job object stops it. The next start removes the session's folder |
 
 `mayfly status`, `newid`, `leaktest`, `export` and `burn` talk to the supervisor through a Unix socket in the session's folder, which only the user can open. If the supervisor does not answer `burn` within two seconds, `burn` kills both machines itself.
 

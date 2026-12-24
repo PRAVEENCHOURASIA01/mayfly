@@ -54,7 +54,7 @@ There are no published images yet, so `mayfly up` cannot start a session from a 
 
 | Command | What it does |
 | --- | --- |
-| `mayfly up [--lite] [--bridge obfs4]` | Starts a session and shows its dashboard |
+| `mayfly up [--lite] [--full-screen] [--bridge obfs4]` | Starts a session and shows its dashboard |
 | `mayfly status` | Shows the running session |
 | `mayfly newid` | Rebuilds the desktop with new circuits |
 | `mayfly burn` | Kills the session at once |
@@ -65,6 +65,15 @@ There are no published images yet, so `mayfly up` cannot start a session from a 
 | `mayfly verify` | Checks the signature and hashes of the images |
 | `mayfly update [--check]` | Downloads the newest signed release through the Tor network, only when you ask |
 | `mayfly uninstall` | Removes everything Mayfly created |
+
+### The desktop window
+
+The desktop opens in a window of its own. On macOS that window starts small: drag its corner, use its green button, or start with `--full-screen`. Its size changes nothing inside the desktop, which always has a screen of 1440 by 900.
+
+| System | Leave or enter full screen | Release the mouse and keyboard |
+| --- | --- | --- |
+| macOS | Control+Option+G, then Command+F | Control+Option+G |
+| Linux and Windows | Ctrl+Alt+F | Ctrl+Alt+G |
 
 ### The dashboard
 

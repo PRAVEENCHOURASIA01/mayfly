@@ -34,11 +34,15 @@ Evidence: [Phase 1](evidence/phase-1.md), [Phase 2](evidence/phase-2.md), [Phase
 | --- | --- | --- |
 | `scripts/vm_tests.sh` | 1 to 7 with the real images, except fuzzing. Runs the suites below that do not disturb each other at the same time | About 200 s |
 | `scripts/gateway_test.sh` | 1 to 3 with a minimal desktop, directly and through obfs4 | About 60 s |
-| `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions | About 75 s |
+| `scripts/desktop_test.sh` | 1, 2, 3 and 6 with two real sessions. With `MAYFLY_TEST_WINDOW=yes`, the second one opens a real window | About 75 s |
 | `scripts/marker_test.sh` | 4 | About 30 s |
 | `scripts/signature_test.sh` | 5, every signed file | About 20 s |
 | `scripts/session_test.sh` | 5 and 7 with the real program: every command, crashes, signals and 50 cycles | About 110 s |
 | `scripts/console_test.py` | The dashboard in real terminals: compares every value with `mayfly status --json`, uses the keys, closes the window, and times the first screen. Needs `tmux` | 35 to 65 s |
+| `scripts/install_test.py <arch> <images>` | 8: the public install command at a real terminal, a second run, a session, an update and the removal. First it offers the installer a changed manifest, one signed by another key, and a program with one changed bit. Runs on all three systems | About 35 s |
+| `scripts/program_test.py <arch> <home>` | Every command of the real program, also on Windows, and that no port is open on this computer | About 115 s |
+| `scripts/formula_test.sh <program>` | Installs, tests and removes the Homebrew formula. It runs only on a CI machine, because it changes Homebrew | About 60 s in CI |
+| `scripts/performance.py` | Measures the performance targets. Run it on a quiet computer | About 130 s |
 | `scripts/update_test.sh` | 8, the update part: damaged, longer, missing, changed and older releases from a local server | About 25 s |
 | `vmtests courier` | Downloads files through a gateway without a desktop and compares them with direct downloads | About 65 s |
 | `scripts/fuzz.sh` | 7, all three parsers at the same time | About 65 s |

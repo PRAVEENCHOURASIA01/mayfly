@@ -15,3 +15,4 @@
 .env
 .DS_Store
 /images/*/mkosi.tools*
+__pycache__/

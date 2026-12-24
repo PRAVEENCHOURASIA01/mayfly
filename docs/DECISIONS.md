@@ -16,13 +16,15 @@ The `stream` network backend that carries the private link arrived in QEMU 7.2. 
 
 ## 4. Tie each machine's life to the host program
 
-QEMU's `-run-with exit-with-parent=on` makes the machine exit when `mayfly` exits, even after a forced quit. The option works on Linux and macOS in QEMU 11.2. Older QEMU versions on Linux use the kernel's parent-death signal instead. macOS requires a QEMU with the option. Windows needs a job object, which is not built yet, so Mayfly refuses to start a machine there.
+QEMU's `-run-with exit-with-parent=on` makes the machine exit when `mayfly` exits, even after a forced quit. The option works on Linux and macOS in QEMU 11.2. Older QEMU versions on Linux use the kernel's parent-death signal instead. macOS requires a QEMU with the option. On Windows, `mayfly` puts itself into a job object that ends every process in it when its last handle closes. Only `mayfly` holds that handle, so Windows closes it however `mayfly` ends.
 
 ## 5. Use `sysinfo` for memory figures
 
 Reading available memory correctly differs on each system. `sysinfo` is maintained, supports all three, and is used with only its `system` feature.
 
-## 6. Allow three `unsafe` calls on Windows
+## 6. Allow a few `unsafe` calls
+
+`unsafe` code appears only around system calls that have no safe wrapper: the parent-death signal on Linux, sleep notices on macOS, and on Windows the hypervisor check, the job object, two clocks and the switch that turns crash dumps off.
 
 The Windows Hypervisor Platform library is absent when the feature is off, so linking to it normally would stop `mayfly` from starting at all. It is loaded at run time from the system folder only.
 
@@ -193,3 +195,37 @@ The design needed a typeface made for reading measurements. IBM Plex Mono was th
 ## 40. How the desktop theme avoids Tor Browser
 
 GTK programs could get a theme from a settings file, but Tor Browser would read the same file. The theme is therefore named only in the `GTK_THEME` variable of the desktop session, and `open-browser` removes that variable before it starts Tor Browser. Fonts that are added to the image are invisible to web pages, because Tor Browser brings its own font list. The desktop test checks both on every run.
+
+## 41. Every desktop has the same screen, whatever window it is in
+
+QEMU tells the guest how large the window on the host is, and the guest used that as its screen size. On macOS it also passed on the physical size and refresh rate of the real display. A test with a visible window found this, because all earlier tests hid it. Two sessions on different computers would then have looked different to programs, and websites could have seen different page sizes.
+
+The desktop now sets its screen to 1440 by 900 itself, and QEMU's window scales that picture. The device no longer has an EDID, the block of data that describes a display. Test 6 compares a session in a real window with one that has none, and on Linux it changes the window's size first. [Programs in the desktop can still find the window's size](LIMITATIONS.md) if they look for it.
+
+## 42. The window on Windows and Linux uses GTK
+
+QEMU's SDL window froze on Windows with QEMU 11.2: it said "Display output is not active" and the desktop never started. The GTK window works. It opens at 640 by 480 on its own, so Mayfly gives QEMU a private GTK settings folder, inside the session's folder, that asks for at least 960 by 600. As a side effect, QEMU's window no longer reads the user's own GTK settings.
+
+QEMU's window on macOS also opens small, and macOS does not let another program resize it without the Accessibility permission. Mayfly does not ask for that. It says that the window can be enlarged, and `--full-screen` works on every system.
+
+## 43. Bridge lines are a file in the session's folder on Windows
+
+QEMU reads bridge lines from its standard input on macOS and Linux, through `/dev/stdin`. Windows has no such path. There the lines are written to a file in the session's folder. The folder is removed with the session, or at the next start if `mayfly` was killed.
+
+## 44. Installers are generated, and check before they use anything
+
+`install.sh` and `install.ps1` are templates. `scripts/make_installers.py` puts in the public key and the address, so the tests run the same text with a test key and a local server, and the published installers have no switch that changes either.
+
+They download the signed manifest first, check it with `ssh-keygen`, and accept the program only if its hash is in the manifest. The steps that need administrator rights are shown as the exact command and run only after a yes. Everything else goes into the user's own folders and is listed in a receipt, which `mayfly uninstall` and `mayfly update` read.
+
+Windows passes the manifest to `ssh-keygen` as a file. Written through .NET's standard-input stream, it arrived with a byte-order mark in front, and a good signature was refused.
+
+A running program cannot delete itself on Windows. `mayfly uninstall` starts a hidden PowerShell that waits for it to end, then removes the program and its entry in the user's `PATH`.
+
+## 45. The Homebrew formula lives in this repository
+
+`brew tap` accepts the address of any repository, so Mayfly needs no second one. `scripts/make_formula.py` writes the formula from the signed manifest of a release. Homebrew checks the hash in the formula, not Mayfly's signature. `mayfly` checks the signature of the images itself.
+
+## 46. The dashboard test records the exit code itself
+
+tmux 3.4, which Ubuntu 24.04 ships, sometimes never collects a finished program, so its exit status stays empty. On the CI machine `mayfly` had ended with code 0 after about 40 ms while tmux still showed nothing. The shell that starts `mayfly` in the test now writes the code to a file.

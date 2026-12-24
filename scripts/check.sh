@@ -1,0 +1,69 @@
+#!/bin/sh
+set -u
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root" || exit 1
+
+toolchain=${MAYFLY_TOOLCHAIN:-stable}
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+if command -v rustup >/dev/null 2>&1; then
+    toolchain_bin=$(dirname -- "$(rustup which --toolchain "$toolchain" rustc 2>/dev/null || command -v rustc)")
+    PATH="$toolchain_bin:$PATH"
+    export PATH
+fi
+
+names=""
+
+start() {
+    name=$1
+    shift
+    names="$names $name"
+    (
+        "$@" >"$logs/$name.log" 2>&1
+        echo $? >"$logs/$name.status"
+    ) &
+}
+
+cross_lint() {
+    CARGO_TARGET_DIR="target/check-$1" cargo clippy --locked --workspace --all-targets --target "$1" -- -D warnings
+}
+
+native_test() {
+    CARGO_TARGET_DIR=target/check-test cargo test --locked --workspace
+}
+
+lint_shell() {
+    git ls-files -co --exclude-standard '*.sh' | xargs shellcheck
+}
+
+start format cargo fmt --all --check
+start lint cargo clippy --locked --workspace --all-targets -- -D warnings
+start test native_test
+start shell lint_shell
+start advisories cargo audit --deny warnings
+start policy cargo deny --log-level error check
+start secrets gitleaks dir . --no-banner --redact --config .gitleaks.toml
+start history gitleaks git . --no-banner --redact --config .gitleaks.toml
+start comments python3 scripts/no_comments.py
+installed=$(rustup target list --toolchain "$toolchain" --installed 2>/dev/null)
+for target in x86_64-pc-windows-msvc x86_64-unknown-linux-musl; do
+    case "$installed" in
+        *"$target"*) start "lint-$target" cross_lint "$target" ;;
+        *) echo "SKIP  lint-$target (target not installed)" ;;
+    esac
+done
+wait
+
+failed=0
+for name in $names; do
+    if [ "$(cat "$logs/$name.status" 2>/dev/null)" = 0 ]; then
+        echo "PASS  $name"
+    else
+        failed=1
+        echo "FAIL  $name"
+        tail -n 60 "$logs/$name.log" | sed 's/^/      /'
+    fi
+done
+exit $failed

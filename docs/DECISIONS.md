@@ -1,0 +1,35 @@
+# Decisions
+
+Each entry records what was decided, why, and what it costs.
+
+## 1. Keep the name Mayfly, publish the crate as `mayfly-os`
+
+Checked on 2026-12-24. Homebrew has no `mayfly` formula or cask. On crates.io, `mayfly` belongs to an unrelated serverless platform, and several GitHub projects use the word. The command stays `mayfly`, and the crate name `mayfly-os` is free. Free alternatives on crates.io and Homebrew: `subimago`, `dayfly`, `duskfly`.
+
+## 2. Sign with Ed25519 keys in SSH signature format
+
+`ssh-keygen -Y verify` is already present on macOS, on Windows 10 and 11, and on nearly every Linux distribution. The installers can therefore check a signature before they install anything. minisign and GPG would each need an extra install before the first check. The key is protected with a passphrase.
+
+## 3. Require QEMU 8.0 or newer
+
+The `stream` network backend that carries the private link arrived in QEMU 7.2. Requiring 8.0 leaves room for fixes to it, and Ubuntu 24.04, Debian 13, Homebrew and current Windows builds all provide newer versions.
+
+## 4. Tie each machine's life to the host program
+
+QEMU's `-run-with exit-with-parent=on` makes the machine exit when `mayfly` exits, even after a forced quit. The option works on Linux and macOS in QEMU 11.2. Older versions and Windows need other methods, which the supervisor chooses by testing QEMU's features at start.
+
+## 5. Use `sysinfo` for memory figures
+
+Reading available memory correctly differs on each system. `sysinfo` is maintained, supports all three, and is used with only its `system` feature.
+
+## 6. Allow three `unsafe` calls on Windows
+
+The Windows Hypervisor Platform library is absent when the feature is off, so linking to it normally would stop `mayfly` from starting at all. It is loaded at run time from the system folder only.
+
+## 7. Pin CI actions by commit
+
+Workflow files contain full commit hashes. Because code has no comments, the matching versions are listed in [PINS.md](PINS.md).
+
+## 8. Run local checks in parallel
+
+`scripts/check.sh` starts every check at once with separate build folders. The full set takes about 11 seconds on the development machine after the first build.

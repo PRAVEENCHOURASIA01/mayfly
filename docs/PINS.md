@@ -1,0 +1,10 @@
+# Pinned CI actions
+
+| Action | Version | Commit |
+| --- | --- | --- |
+| actions/checkout | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| actions/upload-artifact | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| Swatinem/rust-cache | v2.9.3 | `d1527c8f67ef9af357290475d4af4b0fab8f12e0` |
+| taiki-e/install-action | v2.91.7 | `4fead11d320dd82fe0017341561c0da863a5896b` |
+
+gitleaks 8.30.1 is downloaded from its GitHub release and checked against the SHA-256 hash in the workflow file.

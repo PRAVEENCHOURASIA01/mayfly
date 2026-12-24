@@ -1,0 +1,8 @@
+title = "Mayfly secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Build output that is never committed"
+paths = ['''^target/''', '''^out/''', '''^dist/''', '''^site/node_modules/''', '''^site/dist/''']

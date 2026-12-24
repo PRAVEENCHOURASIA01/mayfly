@@ -1,0 +1,16 @@
+/target
+/dist
+/out
+/site/node_modules
+/site/dist
+/site/.astro
+/fuzz/target
+/fuzz/corpus
+/fuzz/artifacts
+*.pcap
+*.pcapng
+*.key
+*.pem
+*.sec
+.env
+.DS_Store

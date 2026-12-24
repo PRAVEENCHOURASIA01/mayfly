@@ -13,7 +13,7 @@ use super::supervisor::Event;
 use super::{SessionDirectory, SessionError};
 use crate::vm::{Hypervisor, Machine, MachineSpec, Role};
 
-const JOIN_LIMIT: Duration = Duration::from_secs(20);
+const JOIN_LIMIT: Duration = Duration::from_secs(60);
 const SEND_LIMIT: Duration = Duration::from_secs(2);
 const LONGEST_MESSAGE: u64 = 400;
 const MOST_MESSAGES: usize = 20;

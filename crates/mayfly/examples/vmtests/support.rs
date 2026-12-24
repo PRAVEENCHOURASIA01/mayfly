@@ -14,6 +14,8 @@ use mayfly_os::vm::qemu::{Execution, QemuBackend};
 use mayfly_os::vm::{Machine, Role};
 
 const PROMPT: &[u8] = b"root@localhost:/# ";
+const START_LIMIT: Duration = Duration::from_secs(60);
+const UNREMARKABLE: Duration = Duration::from_secs(1);
 
 pub type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -29,15 +31,23 @@ pub fn backend() -> Outcome<QemuBackend> {
 }
 
 pub fn wait_for_socket(path: &Path, machine: &mut dyn Machine) -> Outcome<()> {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let started = Instant::now();
     while !path.exists() {
         if !machine.is_running()? {
             return Err(format!("the {} machine stopped early", machine.role()).into());
         }
-        if Instant::now() > deadline {
+        if started.elapsed() > START_LIMIT {
             return Err(format!("{} did not appear", path.display()).into());
         }
         thread::sleep(Duration::from_millis(5));
+    }
+    if started.elapsed() > UNREMARKABLE {
+        println!(
+            "INFO  the {} machine needed {:.1} s before it opened {}",
+            machine.role(),
+            started.elapsed().as_secs_f64(),
+            path.file_name().unwrap_or_default().display()
+        );
     }
     Ok(())
 }

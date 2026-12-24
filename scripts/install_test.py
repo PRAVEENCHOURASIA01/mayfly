@@ -177,7 +177,7 @@ def refusals(person):
     program = PART.read_bytes()
     PART.write_bytes(program[:-1] + bytes([program[-1] ^ 1]))
     code, text = person.install(*yes)
-    check("a program with one changed bit is refused", code == 1 and "does not match" in text and not PROGRAM.exists(), f"exit {code}")
+    check("a program with one changed bit is refused", code == 1 and "does not match" in text and not PROGRAM.exists(), f"exit {code}, {next((line for line in text.splitlines() if 'install.' in line), text)}")
     PART.write_bytes(program)
 
 

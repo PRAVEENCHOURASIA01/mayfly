@@ -126,22 +126,21 @@ param(
         Get-File "$Releases/latest/download/x86-64-manifest.json" $Manifest 65536
         Get-File "$Releases/latest/download/x86-64-manifest.json.sig" "$Manifest.sig" 65536
         [IO.File]::WriteAllText($Signers, "mayfly-release $Key`n")
-        $Check = New-Object Diagnostics.ProcessStartInfo
-        $Check.FileName = $KeyTool
-        $Check.Arguments = "-Y verify -f `"$Signers`" -I mayfly-release -n mayfly-release -s `"$Manifest.sig`""
-        $Check.UseShellExecute = $false
-        $Check.RedirectStandardInput = $true
-        $Check.RedirectStandardOutput = $true
-        $Check.RedirectStandardError = $true
-        $Process = [Diagnostics.Process]::Start($Check)
-        $Bytes = [IO.File]::ReadAllBytes($Manifest)
-        $Process.StandardInput.BaseStream.Write($Bytes, 0, $Bytes.Length)
-        $Process.StandardInput.Close()
-        $Process.WaitForExit()
+        $Check = @{
+            FilePath = $KeyTool
+            ArgumentList = "-Y verify -f `"$Signers`" -I mayfly-release -n mayfly-release -s `"$Manifest.sig`""
+            RedirectStandardInput = $Manifest
+            RedirectStandardOutput = Join-Path $Work 'answer'
+            RedirectStandardError = Join-Path $Work 'problem'
+            NoNewWindow = $true
+            Wait = $true
+            PassThru = $true
+        }
+        $Process = Start-Process @Check
         if ($Process.ExitCode -ne 0) {
             Stop-Install "the release is not signed with Mayfly's key. Nothing was installed"
         }
-        $Facts = [Text.Encoding]::UTF8.GetString($Bytes) | ConvertFrom-Json
+        $Facts = [IO.File]::ReadAllText($Manifest) | ConvertFrom-Json
         $Entry = $Facts.programs.PSObject.Properties[$Target]
         if ($null -eq $Entry) {
             Stop-Install "this release has no program for $Target"

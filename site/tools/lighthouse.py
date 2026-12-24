@@ -47,7 +47,7 @@ def only_the_policy_is_in_the_way(result, name):
 def main():
     failed = False
     with tempfile.TemporaryDirectory() as folder:
-        site = sys.argv[1] if len(sys.argv) > 1 else serve(folder)
+        site = sys.argv[1].rstrip("/") + "/" if len(sys.argv) > 1 else serve(folder)
         for page in PAGES:
             result = measure(site + page)
             scores = {name: round(100 * (result["categories"][name]["score"] or 0)) for name in CATEGORIES}

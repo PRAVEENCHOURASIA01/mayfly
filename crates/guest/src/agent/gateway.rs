@@ -47,7 +47,12 @@ struct Watch {
 
 impl Watch {
     fn report(&mut self, port: &Port) -> Result<(), Box<dyn Error>> {
+        self.question(port)?;
         port.send(&FromGuest::Health(health::read(self.percent == DONE)?))?;
+        Ok(())
+    }
+
+    fn question(&mut self, port: &Port) -> Result<(), Box<dyn Error>> {
         if self.control.is_none() {
             self.control = Control::open(Path::new(CONTROL), Path::new(COOKIE)).ok();
         }

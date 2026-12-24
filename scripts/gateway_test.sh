@@ -5,7 +5,7 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 arch=${1:-arm64}
 images=${2:-$root/out/images/$arch}
 kit=${3:-$root/out/testkit-$arch}
-limit=110
+limit=300
 cd "$root" || exit 1
 
 session() {

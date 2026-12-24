@@ -141,6 +141,13 @@ param(
             Stop-Install "the release is not signed with Mayfly's key. Nothing was installed"
         }
         $Facts = [IO.File]::ReadAllText($Manifest) | ConvertFrom-Json
+        $History = Join-Path $Data 'history'
+        if (Test-Path -LiteralPath $History) {
+            $Newest = [uint64][IO.File]::ReadAllText($History).Trim()
+            if ([uint64]$Facts.serial -lt $Newest) {
+                Stop-Install "the release on offer ($($Facts.serial)) is older than one this computer has used ($Newest). Nothing was installed"
+            }
+        }
         $Entry = $Facts.programs.PSObject.Properties[$Target]
         if ($null -eq $Entry) {
             Stop-Install "this release has no program for $Target"

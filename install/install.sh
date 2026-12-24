@@ -214,6 +214,19 @@ program_fact() {
         sed -n "s/^      \"$1\": \"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}\$/\1/p"
 }
 
+refuse_older() {
+    test -e "$data/history" || return 0
+    newest=$(cat "$data/history")
+    offered=$(sed -n 's/^  "serial": \([0-9]*\),$/\1/p' "$work/manifest.json")
+    for number in "$newest" "$offered"; do
+        case "$number" in
+            *[!0-9]* | "") fail "$data/history or the release has no valid serial number. Nothing was installed" ;;
+        esac
+    done
+    test "$offered" -ge "$newest" ||
+        fail "the release on offer ($offered) is older than one this computer has used ($newest). Nothing was installed"
+}
+
 check_release() {
     fetch "$RELEASES/latest/download/$arch-manifest.json" "$work/manifest.json" 65536
     fetch "$RELEASES/latest/download/$arch-manifest.json.sig" "$work/manifest.json.sig" 65536
@@ -221,6 +234,7 @@ check_release() {
     ssh-keygen -Y verify -f "$work/signers" -I mayfly-release -n mayfly-release \
         -s "$work/manifest.json.sig" <"$work/manifest.json" >/dev/null 2>&1 ||
         fail "the release is not signed with Mayfly's key. Nothing was installed"
+    refuse_older
     version=$(sed -n 's/^  "version": "\([0-9A-Za-z.-]*\)",$/\1/p' "$work/manifest.json")
     expected=$(program_fact sha256)
     size=$(program_fact size)

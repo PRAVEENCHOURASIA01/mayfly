@@ -219,11 +219,22 @@ def session(person):
 
 
 def update(person, second):
+    signature = MANIFEST.with_name(MANIFEST.name + ".sig")
+    older = MANIFEST.read_bytes(), signature.read_bytes()
     publish(second)
     code, text = person.mayfly("update", "--direct", limit=300)
     check("update installs the next release", code == 0, last(text))
     code, text = person.mayfly("verify")
     check("the new images verify", code == 0 and SECOND in text, last(text))
+    newer = MANIFEST.read_bytes(), signature.read_bytes()
+    before = files()
+    MANIFEST.write_bytes(older[0])
+    signature.write_bytes(older[1])
+    code, text = person.install("-Yes" if WINDOWS else "--yes")
+    refusal = next((line for line in text.splitlines() if "older" in line), last(text))
+    check("the installer refuses to go back to an older signed release", code == 1 and "older" in text and files() == before, f"exit {code}, {refusal}")
+    MANIFEST.write_bytes(newer[0])
+    signature.write_bytes(newer[1])
 
 
 def removal(person, path_before):

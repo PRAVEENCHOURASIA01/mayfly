@@ -251,3 +251,9 @@ The Tor software waits 5 minutes before it gives up on a relay that stops answer
 ## 50. TypeScript stays below version 7 for now
 
 `@astrojs/check` 0.9.12, the newest version, accepts TypeScript 5 and 6 only. Dependabot skips TypeScript 7 until Astro's checker supports it. TypeScript is used only to check the site's code and is not part of the published pages.
+
+## 51. The film is served by the site itself, in two formats
+
+The site loads nothing from other places, so the film is not on a video service. It adds about 11 MB to the repository. Nothing but its still picture is loaded before someone presses play.
+
+The first format is AV1 with Opus, which are free to decode, for systems that come without H.264. The second is H.264 with AAC for everything else. The site's policy gained `media-src 'self'` and nothing more.

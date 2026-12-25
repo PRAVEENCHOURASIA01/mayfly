@@ -160,6 +160,17 @@ Warnings and errors have no jokes. They say what happened, what it means and wha
 
 The interface never says that anyone is invisible, untraceable or safe.
 
+## Film
+
+The film on the website is 30 seconds long and tells one session: the lamp, the start, the desktop, the one way out, the burn. `film/` holds everything it is made from, and `film/make.sh` makes it again with Chrome, Python with NumPy, and ffmpeg.
+
+- The dashboard is a recording of the real program, sped up about 3.5 times. The names of the relays are replaced by `relayname`
+- The windows, the wallpaper and the panel are screenshots of the real desktop at twice its normal density. The film moves the windows apart and lets them fly in
+- 38 milliseconds is one measured burn on a MacBook. The film says so on screen, and that the embers are for show
+- The water, the wing and the embers are drawn. The lamp and the embers are the only sources of light, so they are the one place where something glows
+- The onion logo is not used as a picture of its own. The last screen has the audit notice and the trademark notice
+- `film/sound.py` calculates the music and every sound. No recording or sample of anyone else is used
+
 ## Guest desktop
 
 - Ground and Panel for windows. The focused window has a Lamp border and title, the others Line and Muted

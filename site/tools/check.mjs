@@ -39,9 +39,9 @@ for (const [file, html] of pages) {
   if (/\sstyle="/.test(html) || /<style/.test(html)) wrong(file, "has an inline style, which the policy blocks");
   if (/<script(?![^>]*\ssrc=)/.test(html) || /\son[a-z]+="/.test(html)) wrong(file, "has an inline script, which the policy blocks");
   if ((html.match(/<h1[\s>]/g) ?? []).length !== 1) wrong(file, "needs exactly one main heading");
-  for (const [tag, name, address] of [...html.matchAll(/<[^>]*?\s(href|src)="([^"]*)"[^>]*>/g)]) {
+  for (const [tag, name, address] of [...html.matchAll(/<[^>]*?\s(href|src|poster)="([^"]*)"[^>]*>/g)]) {
     links += 1;
-    const loads = name === "src" || (tag.startsWith("<link") && !tag.includes('rel="canonical"'));
+    const loads = name !== "href" || (tag.startsWith("<link") && !tag.includes('rel="canonical"'));
     if (address.startsWith("#")) {
       if (!html.includes(`id="${address.slice(1)}"`)) wrong(file, `links to a missing part ${address}`);
     } else if (address.startsWith(BASE)) {

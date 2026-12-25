@@ -1,0 +1,23 @@
+---
+import { local } from "../links";
+---
+
+<mayfly-film class="film">
+  <video controls playsinline preload="none" width="1920" height="1080" poster={local("film/poster.jpg")} aria-label="Film: one Mayfly session, from start to burn">
+    <source src={local("film/mayfly.webm")} type='video/webm; codecs="av01.0.09M.10, opus"' />
+    <source src={local("film/mayfly.mp4")} type="video/mp4" />
+    <track kind="captions" srclang="en" label="English" src={local("film/captions.vtt")} />
+    <a href={local("film/mayfly.mp4")}>Download the film</a>
+  </video>
+  <button class="button first" type="button" hidden>Play with sound, 0:30</button>
+</mayfly-film>
+<details class="told">
+  <summary>The film in words</summary>
+  <p>A lamp lights over dark water, and a mayfly's wing grows from it. “A mayfly lives for one evening. So does this desktop.” Someone types <code>mayfly up</code>. The dashboard fills its own wing as the Tor software connects, and that wing becomes the wallpaper of a new desktop. “A whole desktop. New every time.”</p>
+  <p>A line runs from the desktop to the gateway and on into the Tor network, while 22 other lines are cut short. “One way out.” Then files, notes and history: “Never saved.” Someone types <code>mayfly burn</code>, and the desktop comes apart into embers. “Gone in 38 milliseconds.” That is one measured time to stop both machines, on a MacBook.</p>
+  <p>The lamp lights once more. “One session. Then it's gone.” The film ends by saying that Mayfly is not independently audited and does not make anyone untraceable.</p>
+</details>
+
+<script>
+  import "../demo/film";
+</script>

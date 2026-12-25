@@ -1,5 +1,6 @@
 ---
 import release from "../data/release.json";
+import Film from "../components/Film.astro";
 import Machines from "../components/Machines.astro";
 import Terminal from "../components/Terminal.astro";
 import Page from "../layouts/Page.astro";
@@ -31,6 +32,12 @@ const version: string | null = release.version;
       </p>
     </div>
   </div>
+
+  <section class="width">
+    <h2>One session in 30 seconds</h2>
+    <p class="prose">The dashboard and the windows are recordings of real sessions, with the start sped up. The water and the embers are drawn.</p>
+    <Film />
+  </section>
 
   <section class="width">
     <h2>One terminal, two machines</h2>

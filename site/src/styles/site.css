@@ -435,6 +435,42 @@ section {
   display: none;
 }
 
+.film {
+  display: block;
+  position: relative;
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--ground);
+  border: 1px solid var(--line);
+}
+
+.film .button {
+  position: absolute;
+  left: clamp(0.75rem, 3vw, 2rem);
+  bottom: clamp(0.75rem, 3vw, 2rem);
+  background: var(--ground);
+}
+
+.film .button[hidden] {
+  display: none;
+}
+
+.told {
+  max-width: var(--measure);
+  margin-top: 1rem;
+}
+
+.told summary {
+  cursor: pointer;
+  color: var(--lamp);
+  margin-bottom: 0.75rem;
+}
+
 .machines {
   display: grid;
   grid-template-columns: minmax(8rem, 0.7fr) minmax(3.5rem, 0.45fr) minmax(0, 1.3fr) minmax(5rem, 0.55fr) minmax(0, 1.3fr);
@@ -731,6 +767,10 @@ th {
 }
 
 @media (max-width: 45rem) {
+  .film .button {
+    font-size: 0.85rem;
+    padding: 0.5rem 0.8rem;
+  }
 
   .masthead .name {
     flex-basis: 100%;

@@ -29,6 +29,10 @@ All phases are done. Version 0.1.0 is published.
 | CI Windows x86_64 | WHPX |
 | CI Linux arm64, CI macOS | None, so machine tests are not run there |
 
+## Since the release
+
+- 2026-12-25: a 30-second film on the website, made from recordings of real sessions. `film/make.sh` makes it again, and [DESIGN.md](docs/DESIGN.md) says what in it is recorded and what is drawn.
+
 ## Not done
 
 - WebTunnel and conjure bridges are configured but not tested. obfs4, Snowflake and meek have been.

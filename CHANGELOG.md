@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Debian updates: linux-image-amd64, linux-image-arm64, linux-image-cloud-amd64, linux-image-cloud-arm64.
+
 ## 0.1.0
 
 The first release:

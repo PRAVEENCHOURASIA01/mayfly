@@ -1305,14 +1305,14 @@ checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
 
 [[package]]
 name = "mayfly-channel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thiserror 2.0.24",
 ]
 
 [[package]]
 name = "mayfly-guest"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mayfly-channel",
  "rustix",
@@ -1323,7 +1323,7 @@ dependencies = [
 
 [[package]]
 name = "mayfly-os"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "age",
  "clap",
